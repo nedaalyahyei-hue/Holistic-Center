@@ -2656,6 +2656,57 @@ app.get("/refunds/customer/:email", async (req, res) => {
   }
 });
 
+const escapeHtml = (s) =>
+  String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+// Email from the center to the booking owner about the refund decision
+async function sendRefundEmail(refund, approved, centerName) {
+  const transporter = nodemailer.createTransport({
+    service: "gmail",
+    auth: {
+      user: process.env.EMAIL_USER,
+      pass: process.env.EMAIL_PASS,
+    },
+  });
+
+  const color = approved ? "#4F8577" : "#C75B52";
+  const statusText = approved ? "Approved" : "Rejected";
+
+  await transporter.sendMail({
+    from: process.env.EMAIL_USER,
+    to: refund.customerEmail,
+    subject: `HCS - Your refund request was ${statusText.toLowerCase()}`,
+    html: `
+    <div style="font-family: Arial, sans-serif; padding: 20px; text-align: center;">
+      <h2 style="color: ${color};">Refund Request ${statusText}</h2>
+
+      <p>Hello ${escapeHtml(refund.customerName)},</p>
+      <p>
+        <strong>${escapeHtml(centerName)}</strong> has
+        ${approved ? "approved" : "rejected"} your refund request.
+      </p>
+
+      <div style="display: inline-block; text-align: left; border: 1px solid #ddd;
+                  border-radius: 8px; padding: 14px 22px; margin: 10px 0;">
+        <p style="margin: 4px 0;"><strong>Treatment:</strong> ${escapeHtml(refund.treatmentName)}</p>
+        <p style="margin: 4px 0;"><strong>Appointment:</strong> ${escapeHtml(refund.bookingDate)} ${escapeHtml(refund.bookingTime)}</p>
+        <p style="margin: 4px 0;"><strong>Amount:</strong> ${escapeHtml(refund.amount)} OMR</p>
+      </div>
+
+      ${approved
+        ? "<p>Your appointment was cancelled and the amount will be refunded to you.</p>"
+        : "<p>Your appointment remains confirmed.</p>"}
+
+      <p>Best regards,<br>HCS Support Team</p>
+    </div>
+  `,
+  });
+}
+
 // Center approves or rejects a refund request
 app.put("/refunds/:id/decision", async (req, res) => {
   try {
@@ -2678,7 +2729,7 @@ app.put("/refunds/:id/decision", async (req, res) => {
       });
     }
 
-    // notify the customer
+    // notify the customer (in the system)
     await NotificationModel.create({
       customerEmail: refund.customerEmail,
       type: "refund",
@@ -2686,6 +2737,14 @@ app.put("/refunds/:id/decision", async (req, res) => {
         ? `Your refund request for ${refund.treatmentName} (${refund.amount} OMR) was approved.`
         : `Your refund request for ${refund.treatmentName} (${refund.amount} OMR) was rejected.`,
     });
+
+    // notify the customer (by email). A mail problem must not undo the decision.
+    try {
+      const centerUser = await UserModel.findById(refund.centerId).select("username");
+      await sendRefundEmail(refund, approved, centerUser?.username || "The center");
+    } catch (mailError) {
+      console.error("Refund Email Error:", mailError.message);
+    }
 
     res.send({ message: "success", refund });
   } catch (error) {

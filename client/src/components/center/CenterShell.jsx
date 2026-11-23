@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { FaBars, FaMoon, FaSun, FaUserMd } from "react-icons/fa";
 import {
   MdLanguage, MdAccountCircle, MdPerson, MdDashboard, MdMedicalServices,
-  MdEventAvailable, MdHistory, MdAddCircle, MdEdit, MdExpandMore,
+  MdEventAvailable, MdHistory, MdAddCircle, MdEdit, MdExpandMore, MdAssessment
 } from "react-icons/md";
 import { IoLogOutOutline } from "react-icons/io5";
 import { useNavigate } from "react-router-dom";
@@ -196,6 +196,9 @@ export default function CenterShell({ active, children }) {
 
           {renderItem("doctors", <FaUserMd />, t("doctors"),
             active === "doctors", open_("doctors", "/center/doctors"))}
+
+          {renderItem("report", <MdAssessment />, t("reports"),
+            active === "report", open_("report", "/center/report"))}
         </nav>
 
         <div className="cs-logout" onClick={askLogout}>

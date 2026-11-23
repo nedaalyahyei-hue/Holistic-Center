@@ -27,6 +27,8 @@ import UpdateandCancelAppointment from "./components/center/UpdateandCancelAppoi
 import UpdateAppointment from "./components/center/UpdateAppointment";
 import AppointmentRefundApproval from "./components/center/AppointmentRefundApprovel";
 import Doctors from "./components/center/Doctors";
+import CenterReport from "./components/center/CenterReport";
+
 
 
 // CUSTOMER
@@ -71,6 +73,7 @@ function App() {
         <Route path="/center/update-appointment" element={<CenterGuard><UpdateAppointment /></CenterGuard>} />
         <Route path="/center/appointment-refundApproval" element={<CenterGuard><AppointmentRefundApproval /></CenterGuard>} />
         <Route path="/center/doctors" element={<CenterGuard><Doctors /></CenterGuard>} />
+        <Route path="/center/report" element={<CenterGuard><CenterReport /></CenterGuard>} />
 
         <Route path="/customer/update-profile" element={<CustomerGuard><UpdateUserProfile /></CustomerGuard>} />
         <Route path="/customer/centers" element={<ViewCenters />} />
