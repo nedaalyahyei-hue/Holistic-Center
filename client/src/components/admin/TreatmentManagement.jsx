@@ -340,7 +340,7 @@ export default function TreatmentManagement() {
 
               {/* Treatment List title */}
               <h3 style={{ margin: 0, color: darkMode ? "#fff" : "#3b3f2e" }}>
-                Treatment List
+                Treatment Category List
               </h3>
 
               {/* Show error message if there is an error */}

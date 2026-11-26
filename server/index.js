@@ -2091,6 +2091,21 @@ app.post("/bookings", async (req, res) => {
       return res.send({ message: "The center is closed on this day" });
     }
 
+    // Check customer booking time conflict
+    const customerConflict = await BookingModel.findOne({
+      customerEmail: req.body.customerEmail,
+      date: date,
+      status: { $ne: "cancelled" },
+      slotStart: { $lt: slot.end },
+      slotEnd: { $gt: slot.start },
+    });
+
+    if (customerConflict) {
+      return res.send({
+        message: "You already have another booking at this time.",
+      });
+    }
+
     const booking = new BookingModel({
       centerId: treatment.centerId,
       treatmentId: treatment._id,
@@ -2175,6 +2190,21 @@ app.put("/bookings/:id/customer-edit", async (req, res) => {
       });
     }
 
+    // Check customer booking time conflict
+    const customerConflict = await BookingModel.findOne({
+      _id: { $ne: booking._id },
+      customerEmail: booking.customerEmail,
+      date: date,
+      status: { $ne: "cancelled" },
+      slotStart: { $lt: slot.end },
+      slotEnd: { $gt: slot.start },
+    });
+
+    if (customerConflict) {
+      return res.status(409).json({
+        message: "You already have another booking at this time.",
+      });
+    }
     booking.date = date;
     booking.time = slot.start;
     booking.slotStart = slot.start;
@@ -2373,6 +2403,22 @@ app.put("/bookings/:id/date", async (req, res) => {
           return res.send({ message: "The center is closed on this day" });
         }
       }
+    }
+
+    // Check customer booking time conflict
+    const customerConflict = await BookingModel.findOne({
+      _id: { $ne: booking._id },
+      customerEmail: booking.customerEmail,
+      date: newDate,
+      status: { $ne: "cancelled" },
+      slotStart: { $lt: booking.slotEnd },
+      slotEnd: { $gt: booking.slotStart },
+    });
+
+    if (customerConflict) {
+      return res.send({
+        message: "The customer already has another booking at this time.",
+      });
     }
 
     booking.date = newDate;

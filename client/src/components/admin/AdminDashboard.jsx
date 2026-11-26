@@ -33,6 +33,9 @@ export default function AdminDashboard() {
   // Store the sorting order of centers
   const [sortOrder, setSortOrder] = useState("newest");
 
+  // Store the center search text
+  const [searchTerm, setSearchTerm] = useState("");
+
   // Store registered centers
   const [centers, setCenters] = useState([]);
 
@@ -264,6 +267,16 @@ export default function AdminDashboard() {
       ? dateB - dateA
       : dateA - dateB;
   });
+  // Filter centers by name, email, or phone number
+  const filteredCenters = sortedCenters.filter((center) => {
+    const search = searchTerm.trim().toLowerCase();
+
+    return (
+      (center.name || "").toLowerCase().includes(search) ||
+      (center.email || "").toLowerCase().includes(search) ||
+      String(center.phone || "").includes(search)
+    );
+  });
 
   // Display the Admin Dashboard page
   return (
@@ -466,6 +479,15 @@ export default function AdminDashboard() {
                 >
                   <h2>Centers Summary</h2>
 
+
+                  <input
+                    type="text"
+                    className="input"
+                    placeholder="Search centers..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    style={{ width: "220px", padding: "5px 10px" }}
+                  />
                   {/* Select sorting order */}
                   <select
                     className="input"
@@ -480,9 +502,14 @@ export default function AdminDashboard() {
 
                 {/* Display registered centers */}
                 <div className="records-grid">
+                  {filteredCenters.length === 0 && (
+  <p style={{ textAlign: "center", fontWeight: "bold" }}>
+    No centers found
+  </p>
+)}
 
                   {/* Display each center information */}
-                  {sortedCenters.map((center) => (
+                  {filteredCenters.map((center) => (
                     <div
                       key={center.id}
                       className="dashboard-record-card"
