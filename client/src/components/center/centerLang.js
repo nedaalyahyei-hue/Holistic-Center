@@ -290,6 +290,14 @@ const dict = {
     errReportDates: "Choose a valid date range (From must not be after To).",
     printReport: "Print / Save as PDF",
     downloadCsv: "Download CSV",
+    filterService: "Service:",
+    allServices: "All services",
+    sortBy: "Sort by:",
+    sortMostBookings: "Most bookings",
+    sortLeastBookings: "Least bookings",
+    sortMostRevenue: "Highest revenue",
+    sortName: "Name (A-Z)",
+    compareServices: "Pick services to compare (leave empty for all):",
   },
 
   ar: {
@@ -553,6 +561,14 @@ const dict = {
     errReportDates: "اختر فترة صحيحة (تاريخ البداية يجب ألا يكون بعد النهاية).",
     printReport: "طباعة / حفظ PDF",
     downloadCsv: "تحميل CSV",
+    filterService: "الخدمة:",
+    allServices: "كل الخدمات",
+    sortBy: "ترتيب حسب:",
+    sortMostBookings: "الأكثر حجوزات",
+    sortLeastBookings: "الأقل حجوزات",
+    sortMostRevenue: "الأعلى إيراداً",
+    sortName: "الاسم (أ-ي)",
+    compareServices: "اختر خدمات للمقارنة (اتركها فاضية لعرض الكل):",
 
     // messages coming from the server
     "srv:Enter a valid phone number": "أدخل رقم هاتف صحيح (8 أرقام يبدأ بـ 9 أو 7)",

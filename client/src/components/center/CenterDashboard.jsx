@@ -45,9 +45,7 @@ const tdStyle = {
   borderBottom: "1px solid #eee",
 };
 
-
 const SERVICE_COLORS = ["#79A99D", "#E07A5F", "#3D405B", "#81B29A", "#F4A261", "#2A9D8F"];
-
 
 const getReviewTime = (createdAt) => {
   if (!createdAt) return "";
@@ -84,6 +82,13 @@ const getReviewTime = (createdAt) => {
 
 const nameKey = (v) => String(v || "").replace(/\s+/g, " ").trim().toLowerCase();
 
+// M21F2: sorting options for the services analysis
+const SORTERS = {
+  bookings: (a, b) => b.total - a.total,
+  leastBookings: (a, b) => a.total - b.total,
+  revenue: (a, b) => b.revenue - a.revenue,
+  name: (a, b) => a.name.localeCompare(b.name),
+};
 
 export default function CenterDashboard() {
   const navigate = useNavigate();
@@ -97,6 +102,12 @@ export default function CenterDashboard() {
   const [filterDate, setFilterDate] = useState("");
   const [showAllBookings, setShowAllBookings] = useState(false);
   const [filterYear, setFilterYear] = useState(String(new Date().getFullYear()));
+
+  // M21F1: Filter Bookings by Service
+  const [filterService, setFilterService] = useState("");
+  // M21F2: Filter Service Analytics
+  const [analysisServices, setAnalysisServices] = useState([]); // empty = all services
+  const [analysisSort, setAnalysisSort] = useState("bookings");
 
   const user = JSON.parse(localStorage.getItem("user"));
 
@@ -127,7 +138,6 @@ export default function CenterDashboard() {
       }
     };
 
-
     const loadFeedbacks = async () => {
       try {
         const res = await fetch(
@@ -153,45 +163,62 @@ export default function CenterDashboard() {
     new Set([String(new Date().getFullYear()), ...bookings.map((b) => b.date.slice(0, 4))])
   ).sort();
 
-  // Show bookings only after selecting a date or choosing "Show All Bookings"
-  const filteredBookings = bookings.filter((b) => {
-    if (showAllBookings) return true;
-    if (filterDate) return b.date === filterDate;
-    return false;
-  });
+  // All service names found in the center bookings
+  const allServiceNames = [
+    ...new Set(bookings.map((b) => b.treatmentName).filter(Boolean)),
+  ].sort();
 
-  // Monthly chart data for the selected year
+  // ===== M21F1: bookings after the service filter (affects the chart and the list) =====
+  const serviceBookings = bookings.filter(
+    (b) => !filterService || b.treatmentName === filterService
+  );
+
+  // Bookings show after choosing a date, a service, or "Show All Bookings"
+  const hasBookingFilter = showAllBookings || !!filterDate || !!filterService;
+
+  const filteredBookings = serviceBookings
+    .filter((b) => hasBookingFilter && (!filterDate || b.date === filterDate))
+    .sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`)); // newest first
+
+  // Monthly chart data for the selected year (follows the service filter)
   const monthlyData = MONTH_KEYS.map((key, i) => {
     const prefix = `${filterYear}-${String(i + 1).padStart(2, "0")}`;
     return {
       month: t(key),
-      total: bookings.filter((b) => b.date.startsWith(prefix)).length,
+      total: serviceBookings.filter((b) => b.date.startsWith(prefix)).length,
     };
   });
 
   const allServicesCount = new Set(bookings.map((b) => b.treatmentName)).size;
 
-  // Table data: rows = services, columns = months (selected year)
+  // ===== M21F2: services analysis table (rows = services, columns = months) =====
   const yearBookings = bookings.filter((b) => b.date.startsWith(filterYear));
   const serviceNames = [...new Set(yearBookings.map((b) => b.treatmentName))];
 
-  const monthlyTable = serviceNames.map((name) => {
-    const perMonth = MONTH_KEYS.map((_, i) => {
-      const prefix = `${filterYear}-${String(i + 1).padStart(2, "0")}`;
-      return yearBookings.filter(
-        (b) => b.treatmentName === name && b.date.startsWith(prefix)
-      ).length;
-    });
-    return {
-      name,
-      perMonth,
-      total: perMonth.reduce((a, b) => a + b, 0),
-      revenue: yearBookings
-        .filter((b) => b.treatmentName === name)
-        .reduce((sum, b) => sum + b.price, 0),
-    };
-  });
+  const toggleAnalysisService = (name) =>
+    setAnalysisServices((prev) =>
+      prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name]
+    );
 
+  const monthlyTable = serviceNames
+    .filter((name) => analysisServices.length === 0 || analysisServices.includes(name))
+    .map((name) => {
+      const perMonth = MONTH_KEYS.map((_, i) => {
+        const prefix = `${filterYear}-${String(i + 1).padStart(2, "0")}`;
+        return yearBookings.filter(
+          (b) => b.treatmentName === name && b.date.startsWith(prefix)
+        ).length;
+      });
+      return {
+        name,
+        perMonth,
+        total: perMonth.reduce((a, b) => a + b, 0),
+        revenue: yearBookings
+          .filter((b) => b.treatmentName === name)
+          .reduce((sum, b) => sum + b.price, 0),
+      };
+    })
+    .sort(SORTERS[analysisSort]);
 
   const lineChartData = MONTH_KEYS.map((key, i) => {
     const item = { month: t(key) };
@@ -206,6 +233,7 @@ export default function CenterDashboard() {
   );
   const grandTotal = monthTotals.reduce((a, b) => a + b, 0);
   const grandRevenue = monthlyTable.reduce((sum, r) => sum + r.revenue, 0);
+
   // ===== Doctors analysis (selected year) =====
   const doctorIds = new Set(doctors.map((d) => String(d._id)));
   const idByName = new Map(); // null when two doctors share the same name
@@ -503,12 +531,27 @@ export default function CenterDashboard() {
         </div>
       )}
 
+      {/* ===== Bookings (M21F1: Filter Bookings by Service) ===== */}
       {activeCard === "bookings" && (
         <div className="output-section">
           <div style={chartBox}>
             <h2 style={chartTitle}>{t("monthlyBookings", { year: filterYear })}</h2>
+
             <div className="filter-container-row" style={{ marginBottom: "15px" }}>
               <YearSelect />
+              <div className="filter-item">
+                <label><MdMedicalServices /> {t("filterService")}</label>
+                <select
+                  className="styled-select"
+                  value={filterService}
+                  onChange={(e) => setFilterService(e.target.value)}
+                >
+                  <option value="">{t("allServices")}</option>
+                  {allServiceNames.map((n) => (
+                    <option key={n} value={n}>{n}</option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             {/* Monthly chart: all 12 months remain visible */}
@@ -627,13 +670,14 @@ export default function CenterDashboard() {
                 Show All Bookings
               </button>
 
-              {(filterDate || showAllBookings) && (
+              {hasBookingFilter && (
                 <button
                   type="button"
                   className="reset-btn"
                   onClick={() => {
                     setFilterDate("");
                     setShowAllBookings(false);
+                    setFilterService("");
                   }}
                 >
                   Reset
@@ -641,7 +685,7 @@ export default function CenterDashboard() {
               )}
             </div>
 
-            {!filterDate && !showAllBookings ? (
+            {!hasBookingFilter ? (
               <div
                 style={{
                   textAlign: "center",
@@ -657,7 +701,7 @@ export default function CenterDashboard() {
                   Select a Date to View Bookings
                 </h3>
                 <p style={{ margin: 0, lineHeight: 1.6 }}>
-                  Choose a date to display its appointments, or click
+                  Choose a date or a service to display its appointments, or click
                   {" "}Show All Bookings to view all appointments.
                 </p>
               </div>
@@ -676,7 +720,7 @@ export default function CenterDashboard() {
                   No Bookings Found
                 </h3>
                 <p style={{ margin: 0 }}>
-                  There are no appointments for the selected date.
+                  There are no appointments matching the selected filters.
                 </p>
               </div>
             ) : (
@@ -766,13 +810,63 @@ export default function CenterDashboard() {
         </div>
       )}
 
+      {/* ===== Services analysis (M21F2: Filter Service Analytics) ===== */}
       {activeCard === "analysis" && (
         <div className="output-section">
           <div style={chartBox}>
             <h2 style={chartTitle}>{t("servicesAnalysis")} ({filterYear})</h2>
 
-            <div className="filter-container-row" style={{ marginBottom: "15px" }}>
+            <div className="filter-container-row" style={{ marginBottom: "10px" }}>
               <YearSelect />
+              <div className="filter-item">
+                <label>{t("sortBy")}</label>
+                <select
+                  className="styled-select"
+                  value={analysisSort}
+                  onChange={(e) => setAnalysisSort(e.target.value)}
+                >
+                  <option value="bookings">{t("sortMostBookings")}</option>
+                  <option value="leastBookings">{t("sortLeastBookings")}</option>
+                  <option value="revenue">{t("sortMostRevenue")}</option>
+                  <option value="name">{t("sortName")}</option>
+                </select>
+              </div>
+              {analysisServices.length > 0 && (
+                <button
+                  type="button"
+                  className="reset-btn"
+                  onClick={() => setAnalysisServices([])}
+                >
+                  {t("reset")}
+                </button>
+              )}
+            </div>
+
+            <p style={{ color: "#64756B", fontSize: "13px", margin: "0 0 8px" }}>
+              {t("compareServices")}
+            </p>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginBottom: "18px" }}>
+              {allServiceNames.map((name) => {
+                const on = analysisServices.includes(name);
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => toggleAnalysisService(name)}
+                    style={{
+                      padding: "7px 14px",
+                      borderRadius: "20px",
+                      cursor: "pointer",
+                      fontWeight: "600",
+                      border: `1px solid ${on ? "#79A99D" : "#ccc"}`,
+                      background: on ? "#79A99D" : "#fff",
+                      color: on ? "#fff" : "#34483D",
+                    }}
+                  >
+                    {name}
+                  </button>
+                );
+              })}
             </div>
 
             <div className="analysis-summary-row">
@@ -824,7 +918,6 @@ export default function CenterDashboard() {
                   </div>
                 </div>
 
-
                 <div style={{ overflowX: "auto", marginTop: "20px" }}>
                   <table style={{ width: "100%", borderCollapse: "collapse" }}>
                     <thead>
@@ -868,6 +961,7 @@ export default function CenterDashboard() {
           </div>
         </div>
       )}
+
       {activeCard === "doctors" && (
         <div className="output-section">
           <div style={chartBox}>

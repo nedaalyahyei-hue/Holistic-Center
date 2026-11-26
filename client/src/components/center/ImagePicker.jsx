@@ -51,7 +51,7 @@ export default function ImagePicker({ value, onChange, maxSide = 800, round = fa
 
   const handleFile = async (e) => {
     const file = e.target.files?.[0];
-    e.target.value = ""; // lets the center choose the same file again
+    e.target.value = ""; 
     if (!file) return;
 
     setError("");
