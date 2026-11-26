@@ -170,78 +170,77 @@ export default function CustomerLayout({ children }) {
       </div>
 
       <div className="customer-main">
-        {open && (
-          <div className="customer-sidebar">
-            <Link to="/customer/centers">Centers</Link>
-            <Link to="/customer/dashboard">Dashboard</Link>
+        <div className={`customer-sidebar ${open ? "sidebar-open" : "sidebar-closed"}`}>
+          <Link to="/customer/centers">Centers</Link>
+          <Link to="/customer/dashboard">Dashboard</Link>
 
-            <Link
-              to="/customer/history"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "6px",
-                whiteSpace: "nowrap",
-                fontSize: "18px",
-              }}
-            >
-              Manage Booking
+          <Link
+            to="/customer/history"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+              whiteSpace: "nowrap",
+              fontSize: "18px",
+            }}
+          >
+            Manage Booking
 
-              {unreadRefunds > 0 && (
-                <span
-                  style={{
-                    backgroundColor: "#e74c3c",
-                    color: "white",
-                    borderRadius: "50%",
-                    padding: "4px 8px",
-                    flexShrink: 0,
-                    fontSize: "14px",
-                    fontWeight: "bold",
-                  }}
-                >
-                  {unreadRefunds}
-                </span>
-              )}
-            </Link>
+            {unreadRefunds > 0 && (
+              <span
+                style={{
+                  backgroundColor: "#e74c3c",
+                  color: "white",
+                  borderRadius: "50%",
+                  padding: "4px 8px",
+                  flexShrink: 0,
+                  fontSize: "14px",
+                  fontWeight: "bold",
+                }}
+              >
+                {unreadRefunds}
+              </span>
+            )}
+          </Link>
 
-            <Link to="/customer/chatbot">Chatbot</Link>
-            <Link to="/customer/contact">Centers Contact</Link>
-            <Link
-              to="/customer/contact-admin"
-              onClick={() => setUnreadAdminMessages(0)}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "6px",
-                whiteSpace: "nowrap",
-                fontSize: "18px",
-              }}
-            >
-              Messages With Admin
+          <Link to="/customer/chatbot">Chatbot</Link>
+          <Link to="/customer/contact">Centers Contact</Link>
+          <Link
+            to="/customer/contact-admin"
+            onClick={() => setUnreadAdminMessages(0)}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+              whiteSpace: "nowrap",
+              fontSize: "18px",
+            }}
+          >
+            Messages With Admin
 
-              {unreadAdminMessages > 0 && (
-                <span
-                  style={{
-                    backgroundColor: "#e74c3c",
-                    color: "white",
-                    borderRadius: "50%",
-                    padding: "4px 8px",
-                    flexShrink: 0,
-                    fontSize: "14px",
-                    fontWeight: "bold",
-                  }}
-                >
-                  {unreadAdminMessages}
-                </span>
-              )}
-            </Link>
+            {unreadAdminMessages > 0 && (
+              <span
+                style={{
+                  backgroundColor: "#e74c3c",
+                  color: "white",
+                  borderRadius: "50%",
+                  padding: "4px 8px",
+                  flexShrink: 0,
+                  fontSize: "14px",
+                  fontWeight: "bold",
+                }}
+              >
+                {unreadAdminMessages}
+              </span>
+            )}
+          </Link>
 
 
-            <div className="logout-link" onClick={logout}>
-              Logout
-            </div>
+          <div className="logout-link" onClick={logout}>
+            Logout
           </div>
-        )}
+        </div>
+        
 
         {children}
 

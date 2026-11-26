@@ -1499,3 +1499,98 @@ box-shadow: 0 4px 12px rgba(0,0,0,0.15);
 .user-dashboard-content .history-card p {
   margin: 4px 0;
 }
+
+/* Smooth Sidebar Animation */
+.customer-page .customer-sidebar {
+  flex-shrink: 0;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: width 0.3s ease,
+              padding 0.3s ease,
+              opacity 0.3s ease,
+              visibility 0.3s ease;
+}
+
+.customer-page .customer-sidebar.sidebar-open {
+  width: 265px;
+  padding: 12px 8px;
+  opacity: 1;
+  visibility: visible;
+}
+
+.customer-page .customer-sidebar.sidebar-closed {
+  width: 0;
+  padding: 12px 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .customer-page .customer-sidebar {
+    transition: none;
+  }
+}
+
+/* Center Cards Hover Animation */
+.center-card-customer {
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.center-card-customer:hover {
+  transform: scale(1.05);
+  box-shadow: 0 12px 28px rgba(79, 133, 119, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .center-card-customer {
+    transition: none;
+  }
+
+  .center-card-customer:hover {
+    transform: none;
+  }
+}
+
+/* Same shine effect as Home Page */
+.center-card-customer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(
+    120deg,
+    transparent,
+    rgba(255, 255, 255, 0.45),
+    transparent
+  );
+  transform: skewX(-20deg);
+  pointer-events: none;
+}
+
+.center-card-customer:hover::after {
+  animation: customer-card-shine 0.8s ease;
+}
+
+@keyframes customer-card-shine {
+  to {
+    left: 140%;
+  }
+}
+
+.center-card-customer:hover button {
+  background: #b7c9b2;
+}
+
+.center-card-customer button {
+  transition: background 0.2s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .center-card-customer:hover::after {
+    animation: none;
+  }
+}

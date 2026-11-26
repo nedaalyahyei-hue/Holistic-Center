@@ -503,10 +503,10 @@ export default function AdminDashboard() {
                 {/* Display registered centers */}
                 <div className="records-grid">
                   {filteredCenters.length === 0 && (
-  <p style={{ textAlign: "center", fontWeight: "bold" }}>
-    No centers found
-  </p>
-)}
+                    <p style={{ textAlign: "center", fontWeight: "bold" }}>
+                      No centers found
+                    </p>
+                  )}
 
                   {/* Display each center information */}
                   {filteredCenters.map((center) => (

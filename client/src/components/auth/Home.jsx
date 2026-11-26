@@ -8,6 +8,7 @@ export default function Home() {
   const [showJoinForm, setShowJoinForm] = useState(false);
   const [sendingRequest, setSendingRequest] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [showSuggestions, setShowSuggestions] = useState(false);
   const [searchResults, setSearchResults] = useState({
     centers: [],
     treatments: [],
@@ -139,25 +140,46 @@ export default function Home() {
     }
   };
 
+  // Autocomplete suggestions
+  const suggestions = [
+    ...new Set(
+      [
+        ...centers.flatMap((center) => [
+          center.centerName,
+          center.location,
+        ]),
+        ...searchResults.treatments.map((tr) => tr.name),
+      ]
+        .filter((value) =>
+          value &&
+          searchTerm.trim() &&
+          value.toLowerCase().includes(searchTerm.trim().toLowerCase())
+        )
+    ),
+  ].slice(0, 8);
+
   // Filter the real centers by the search text
   const filteredCenters = !searchTerm.trim()
     ? centers
     : centers.filter((center) => {
-        const term = searchTerm.trim().toLowerCase();
-        const centerName = (center.centerName || "").toLowerCase();
+      const term = searchTerm.trim().toLowerCase();
+      const centerName = (center.centerName || "").toLowerCase();
 
-        const matchesName = centerName.includes(term);
+      const matchesName = centerName.includes(term);
+      const matchesLocation = (center.location || "")
+        .toLowerCase()
+        .includes(term);
 
-        const matchesDatabaseCenter = (searchResults.centers || []).some(
-          (c) => String(c._id) === String(center._id)
-        );
+      const matchesDatabaseCenter = (searchResults.centers || []).some(
+        (c) => String(c._id) === String(center._id)
+      );
 
-        const matchesTreatment = (searchResults.treatments || []).some(
-          (tr) => (tr.centerId?.username || "").toLowerCase() === centerName
-        );
+      const matchesTreatment = (searchResults.treatments || []).some(
+        (tr) => (tr.centerId?.username || "").toLowerCase() === centerName
+      );
 
-        return matchesName || matchesDatabaseCenter || matchesTreatment;
-      });
+      return matchesName || matchesLocation || matchesDatabaseCenter || matchesTreatment;
+    });
 
   // Featured = the 3 centers with the most bookings (centers with no bookings are not featured)
   const featuredCenters = [...filteredCenters]
@@ -199,9 +221,8 @@ export default function Home() {
 
   return (
     <div
-      className={`home-wrapper ${darkMode ? "dark" : ""} ${
-        lang === "ar" ? "rtl" : ""
-      }`}
+      className={`home-wrapper ${darkMode ? "dark" : ""} ${lang === "ar" ? "rtl" : ""
+        }`}
     >
       {/* Navbar */}
       <nav className="navbar-custom">
@@ -261,9 +282,28 @@ export default function Home() {
               type="text"
               placeholder={current.searchPlaceholder}
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                setShowSuggestions(true);
+              }}
             />
             <span className="search-glass">🔍</span>
+            {showSuggestions && suggestions.length > 0 && (
+              <div className="search-suggestions">
+                {suggestions.map((suggestion) => (
+                  <div
+                    key={suggestion}
+                    className="suggestion-item"
+                    onClick={() => {
+                      setSearchTerm(suggestion);
+                      setShowSuggestions(false);
+                    }}
+                  >
+                    {suggestion}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </header>
