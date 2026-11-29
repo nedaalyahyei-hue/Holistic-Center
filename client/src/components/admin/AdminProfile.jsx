@@ -1,17 +1,15 @@
-
 import React, { useState } from "react";
 import "./Admin.css";
 
 // Import icons used in the Admin Profile page
 import { FaMoon, FaSun, FaBars, FaHome, FaEnvelope } from "react-icons/fa";
 import { MdLanguage } from "react-icons/md";
-import { IoLogOutOutline } from "react-icons/io5";
 
 // Used to move between pages
 import { useNavigate } from "react-router-dom";
 
-// Used to show message notifications
-import MessageNotification from "./MessageNotification";
+// Shared sidebar for all Admin pages
+import AdminSidebar from "./AdminSidebar";
 
 // Import Admin profile icon
 import { FaRegUserCircle } from "react-icons/fa";
@@ -213,63 +211,8 @@ export default function AdminProfile() {
                 {/* Main page layout */}
                 <div className="layout">
 
-                    {/* Sidebar navigation menu */}
-                    <div className={`sidebar ${open ? "open" : ""}`}>
-                        <div className="sidebar-content">
-
-                            {/* Dashboard menu */}
-                            <div
-                                className="sidebar-item"
-                                onClick={() => navigate("/admin/dashboard")}
-                            >
-                                Dashboard
-                            </div>
-
-                            {/* Admin Management menu */}
-                            <div
-                                className="sidebar-item"
-                                onClick={() => navigate("/admin/management")}
-                            >
-                                Admin Management
-                            </div>
-
-                            {/* Register Center menu */}
-                            <div
-                                className="sidebar-item"
-                                onClick={() => navigate("/admin/register-center")}
-                            >
-                                Register Center
-                            </div>
-
-                            {/* Category Management menu */}
-                            <div
-                                className="sidebar-item"
-                                onClick={() => navigate("/admin/treatments")}
-                            >
-                                Category Management
-                            </div>
-
-                            {/* Messages menu */}
-                            <div
-                                className="sidebar-item"
-                                onClick={() => navigate("/admin/messages")}
-                            >
-                                Messages
-
-                                {/* Show message notifications */}
-                                <MessageNotification />
-                            </div>
-                        </div>
-
-                        {/* Logout and return to home page */}
-                        <div
-                            className="sidebar-logout"
-                            onClick={() => navigate("/")}
-                        >
-                            <IoLogOutOutline style={{ marginRight: "8px" }} />
-                            Logout
-                        </div>
-                    </div>
+                    {/* Sidebar navigation menu (shared component) */}
+                    <AdminSidebar open={open} />
 
                     {/* Main Admin Profile content */}
                     <div className="content-wrapper">
@@ -306,8 +249,7 @@ export default function AdminProfile() {
                                     value={currentPassword}
                                     onChange={(e) => setCurrentPassword(e.target.value)}
                                     required
-                                />
-
+                                /> 
                                 {/* Input for new password */}
                                 <input
                                     type="password"

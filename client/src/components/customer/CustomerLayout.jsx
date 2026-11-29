@@ -3,14 +3,28 @@ import { Link, NavLink, useNavigate } from "react-router-dom";
 import { TiThMenu } from "react-icons/ti";
 import { RiArrowGoBackFill } from "react-icons/ri";
 import { CgProfile } from "react-icons/cg";
-import { MdDarkMode, MdOutlineLanguage } from "react-icons/md";
-import { FaSun } from "react-icons/fa";
+import {
+  MdDarkMode,
+  MdOutlineLanguage,
+  MdDashboard,
+  MdLocalHospital,
+  MdEventAvailable,
+  MdSmartToy,
+  MdContactPhone,
+  MdMarkUnreadChatAlt,
+  MdLogout,
+} from "react-icons/md";
+import { FaSun, FaUser } from "react-icons/fa";
 import "./Customer.css";
+
+
+import logo from "../../assets/logo.png";
 
 export default function CustomerLayout({ children }) {
   const [open, setOpen] = useState(true);
   const [unreadAdminMessages, setUnreadAdminMessages] = useState(0);
   const [unreadRefunds, setUnreadRefunds] = useState(0);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
   const [darkMode, setDarkMode] = useState(
     () => localStorage.getItem("customerDarkMode") === "true"
@@ -62,7 +76,6 @@ export default function CustomerLayout({ children }) {
     };
   }, []);
 
-
   useEffect(() => {
     const fetchRefundNotifications = async () => {
       const user = JSON.parse(localStorage.getItem("user") || "null");
@@ -79,8 +92,7 @@ export default function CustomerLayout({ children }) {
         if (data.message === "success") {
           const unread = (data.notifications || []).filter(
             (notification) =>
-              notification.type === "refund" &&
-              !notification.isRead
+              notification.type === "refund" && !notification.isRead
           );
 
           setUnreadRefunds(unread.length);
@@ -106,16 +118,22 @@ export default function CustomerLayout({ children }) {
     };
   }, []);
 
+  // إغلاق نافذة التأكيد بزر Esc
+  useEffect(() => {
+    if (!showLogoutConfirm) return;
+    const onKey = (e) => e.key === "Escape" && setShowLogoutConfirm(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [showLogoutConfirm]);
 
-  const logout = () => {
+  const confirmLogout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
+    setShowLogoutConfirm(false);
     navigate("/login");
   };
 
-  const goToContact = () => {
-    window.location.href = "/home#contact";
-  };
+  const sideClass = ({ isActive }) => `cs-item ${isActive ? "cs-active" : ""}`;
 
   return (
     <div className={`customer-page ${darkMode ? "dark" : ""}`}>
@@ -149,7 +167,6 @@ export default function CustomerLayout({ children }) {
             Centers
           </NavLink>
 
-
           <NavLink
             to="/login"
             className={({ isActive }) => (isActive ? "active-link" : "")}
@@ -170,77 +187,69 @@ export default function CustomerLayout({ children }) {
       </div>
 
       <div className="customer-main">
-        <div className={`customer-sidebar ${open ? "sidebar-open" : "sidebar-closed"}`}>
-          <Link to="/customer/centers">Centers</Link>
-          <Link to="/customer/dashboard">Dashboard</Link>
-
-          <Link
-            to="/customer/history"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "6px",
-              whiteSpace: "nowrap",
-              fontSize: "18px",
-            }}
-          >
-            Manage Booking
-
-            {unreadRefunds > 0 && (
-              <span
-                style={{
-                  backgroundColor: "#e74c3c",
-                  color: "white",
-                  borderRadius: "50%",
-                  padding: "4px 8px",
-                  flexShrink: 0,
-                  fontSize: "14px",
-                  fontWeight: "bold",
-                }}
-              >
-                {unreadRefunds}
-              </span>
-            )}
-          </Link>
-
-          <Link to="/customer/chatbot">Chatbot</Link>
-          <Link to="/customer/contact">Centers Contact</Link>
-          <Link
-            to="/customer/contact-admin"
-            onClick={() => setUnreadAdminMessages(0)}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "6px",
-              whiteSpace: "nowrap",
-              fontSize: "18px",
-            }}
-          >
-            Messages With Admin
-
-            {unreadAdminMessages > 0 && (
-              <span
-                style={{
-                  backgroundColor: "#e74c3c",
-                  color: "white",
-                  borderRadius: "50%",
-                  padding: "4px 8px",
-                  flexShrink: 0,
-                  fontSize: "14px",
-                  fontWeight: "bold",
-                }}
-              >
-                {unreadAdminMessages}
-              </span>
-            )}
-          </Link>
-
-
-          <div className="logout-link" onClick={logout}>
-            Logout
+        <aside
+          className={`customer-sidebar ${open ? "sidebar-open" : "sidebar-closed"}`}
+        >
+          <div className="cs-logo">
+            <img src={logo} alt="HCS" />
           </div>
-        </div>
-        
+
+          <nav className="cs-nav">
+            <NavLink to="/customer/update-profile" className={sideClass}>
+              <FaUser className="cs-icon" />
+              <span className="cs-label">Profile</span>
+            </NavLink>
+
+            <NavLink to="/customer/dashboard" className={sideClass}>
+              <MdDashboard className="cs-icon" />
+              <span className="cs-label">Dashboard</span>
+            </NavLink>
+
+            <NavLink to="/customer/centers" className={sideClass}>
+              <MdLocalHospital className="cs-icon" />
+              <span className="cs-label">Centers</span>
+            </NavLink>
+
+            <NavLink to="/customer/history" className={sideClass}>
+              <MdEventAvailable className="cs-icon" />
+              <span className="cs-label">Manage Booking</span>
+              {unreadRefunds > 0 && (
+                <span className="cs-badge">{unreadRefunds}</span>
+              )}
+            </NavLink>
+
+            <NavLink to="/customer/chatbot" className={sideClass}>
+              <MdSmartToy className="cs-icon" />
+              <span className="cs-label">Chatbot</span>
+            </NavLink>
+
+            <NavLink to="/customer/contact" className={sideClass}>
+              <MdContactPhone className="cs-icon" />
+              <span className="cs-label">Centers Contact</span>
+            </NavLink>
+
+            <NavLink
+              to="/customer/contact-admin"
+              className={sideClass}
+              onClick={() => setUnreadAdminMessages(0)}
+            >
+              <MdMarkUnreadChatAlt className="cs-icon" />
+              <span className="cs-label">Messages With Admin</span>
+              {unreadAdminMessages > 0 && (
+                <span className="cs-badge">{unreadAdminMessages}</span>
+              )}
+            </NavLink>
+          </nav>
+
+          <button
+            type="button"
+            className="cs-logout"
+            onClick={() => setShowLogoutConfirm(true)}
+          >
+            <MdLogout className="cs-icon" />
+            <span>Logout</span>
+          </button>
+        </aside>
 
         {children}
 
@@ -248,6 +257,43 @@ export default function CustomerLayout({ children }) {
           <RiArrowGoBackFill />
         </div>
       </div>
+
+      {showLogoutConfirm && (
+        <div
+          className="cs-modal-overlay"
+          onClick={() => setShowLogoutConfirm(false)}
+        >
+          <div
+            className="cs-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cs-logout-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="cs-modal-icon">
+              <MdLogout />
+            </div>
+            <h3 id="cs-logout-title">Log out?</h3>
+            <p>Are you sure you want to log out of your account?</p>
+            <div className="cs-modal-actions">
+              <button
+                type="button"
+                className="cs-btn-cancel"
+                onClick={() => setShowLogoutConfirm(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="cs-btn-confirm"
+                onClick={confirmLogout}
+              >
+                Yes, log out
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

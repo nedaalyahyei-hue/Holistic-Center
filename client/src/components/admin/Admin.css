@@ -62,6 +62,34 @@
   align-items: center;
 }
 
+/* ===== Topbar left buttons (menu + profile) ===== */
+.topbar-left {
+  gap: 10px;
+}
+
+.topbar-left .icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(111, 154, 116, 0.18);
+  color: #4f7f55;
+  justify-content: center;
+  padding: 0;
+  /* يلغي الحجم الكبير (38px) المكتوب داخل الصفحات */
+  font-size: 22px !important;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.topbar-left .icon-btn:hover {
+  background: #7aa27d;
+  color: #fff;
+}
+
+.topbar-left .icon-btn:focus-visible {
+  outline: 2px solid #4f7f55;
+  outline-offset: 2px;
+}
+
 
 .layout {
   display: flex;
@@ -70,53 +98,126 @@
   overflow: hidden;
 }
 
-.sidebar {
+/* ===== Sidebar (same style as Center / Customer) ===== */
+
+.admin-page .sidebar {
+  max-width: none;
   width: 0;
-  background: rgba(255, 255, 255, 0.85);
+  background: rgba(236, 247, 235, 0.85);
   backdrop-filter: blur(10px);
   transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  border-right: 1px solid rgba(0, 0, 0, 0.1);
+  border-right: 1px solid rgba(90, 130, 95, 0.15);
   height: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
-.sidebar.open {
-  width: 260px;
+.admin-page .sidebar.open {
+  width: 360px;
 }
 
-.sidebar-content {
-  padding: 20px 10px;
+.admin-page .sidebar .sidebar-logo {
+  display: flex;
+  justify-content: center;
+  padding: 18px 16px 10px;
 }
 
-.sidebar-item {
-  padding: 12px 20px;
-  margin-bottom: 8px;
-  cursor: pointer;
-  border-radius: 10px;
-  color: #3b3f2e;
-  font-weight: 500;
-  transition: 0.3s;
+.admin-page .sidebar .sidebar-logo img {
+  height: 56px;
+  width: auto;
+  object-fit: contain;
 }
 
-.sidebar-item.active {
-  background: #76a37b;
-  color: white;
+.admin-page .sidebar .sidebar-content {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 14px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
-.sidebar-item:hover:not(.active) {
-  background: rgba(118, 163, 123, 0.1);
-}
-
-.sidebar-logout {
-  padding: 20px;
-  border-top: 1px solid rgba(0, 0, 0, 0.05);
-  cursor: pointer;
+.admin-page .sidebar .sidebar-item {
+  box-sizing: border-box;
+  width: 100%;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
-  font-weight: bold;
+  gap: 16px;
+  padding: 13px 16px;
+  margin: 0;
+  cursor: pointer;
+  border-radius: 14px;
+  color: #3a4a3d;
+  font-size: 17px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.admin-page .sidebar .sidebar-icon {
+  font-size: 22px;
+  flex-shrink: 0;
+  color: #6f9a74;
+  transition: color 0.2s ease;
+}
+
+.admin-page .sidebar .sidebar-item:hover:not(.active) {
+  background: rgba(111, 154, 116, 0.16);
+  color: #2f7a4f;
+}
+
+.admin-page .sidebar .sidebar-item.active {
+  background: #7aa27d;
+  color: white;
+  font-weight: 600;
+}
+
+.admin-page .sidebar .sidebar-item.active .sidebar-icon {
+  color: #fff;
+}
+
+.admin-page .sidebar .sidebar-badge-slot {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+}
+
+.admin-page .sidebar .sidebar-logout {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 18px 28px;
+  border: 0;
+  border-top: 1px solid rgba(90, 130, 95, 0.2);
+  background: transparent;
   color: #c0392b;
+  font-size: 16px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.2s ease;
+}
+
+.admin-page .sidebar .sidebar-logout .sidebar-icon {
+  color: #c0392b;
+}
+
+.admin-page .sidebar .sidebar-logout:hover {
+  background: rgba(192, 57, 43, 0.08);
+}
+
+.admin-page .sidebar .sidebar-item:focus-visible,
+.admin-page .sidebar .sidebar-logout:focus-visible {
+  outline: 2px solid #4f7f55;
+  outline-offset: -2px;
 }
 
 
@@ -278,6 +379,8 @@
 }
 
 
+/* ===== Dark mode ===== */
+
 .admin-page.dark .overlay {
   background: rgba(15, 20, 15, 0.93);
 }
@@ -292,6 +395,16 @@
   color: white;
 }
 
+.admin-page.dark .topbar-left .icon-btn {
+  background: rgba(255, 255, 255, 0.08);
+  color: #9bd5a6;
+}
+
+.admin-page.dark .topbar-left .icon-btn:hover {
+  background: #5d8a62;
+  color: #fff;
+}
+
 .admin-page.dark .sidebar {
   background: #1a1a1a;
   border-right-color: #333;
@@ -299,6 +412,29 @@
 
 .admin-page.dark .sidebar-item {
   color: #ccc;
+}
+
+.admin-page.dark .sidebar-item:hover:not(.active) {
+  background: rgba(255, 255, 255, 0.07);
+  color: #9bd5a6;
+}
+
+.admin-page.dark .sidebar-item.active {
+  background: #5d8a62;
+  color: #fff;
+}
+
+.admin-page.dark .sidebar-logout {
+  border-top-color: rgba(255, 255, 255, 0.1);
+  color: #ff7b6b;
+}
+
+.admin-page.dark .sidebar-logout .sidebar-icon {
+  color: #ff7b6b;
+}
+
+.admin-page.dark .sidebar-logout:hover {
+  background: rgba(255, 123, 107, 0.1);
 }
 
 .admin-page.dark .card,
@@ -318,6 +454,120 @@
   background: #333;
   border-color: #444;
   color: white;
+}
+
+/* ===== Logout confirmation modal ===== */
+.ad-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 30, 22, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3000;
+  animation: ad-fade 0.15s ease;
+}
+
+.ad-modal {
+  width: min(380px, 90vw);
+  background: #fff;
+  color: #2f3d32;
+  border-radius: 18px;
+  padding: 28px 26px 22px;
+  text-align: center;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+  animation: ad-pop 0.18s ease;
+}
+
+.ad-modal-icon {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: rgba(192, 57, 43, 0.12);
+  color: #c0392b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+}
+
+.ad-modal h3 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  color: inherit;
+}
+
+.ad-modal p {
+  margin: 0 0 22px;
+  font-size: 15px;
+  color: #5b6a5e;
+}
+
+.ad-modal-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.ad-modal-actions button {
+  flex: 1;
+  padding: 11px 0;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.ad-modal-actions .ad-btn-cancel {
+  background: #eef3ee;
+  color: #3a4a3d;
+  border-color: rgba(90, 130, 95, 0.25);
+}
+
+.ad-modal-actions .ad-btn-cancel:hover {
+  background: #e1ebe1;
+}
+
+.ad-modal-actions .ad-btn-confirm {
+  background: #c0392b;
+  color: #fff;
+}
+
+.ad-modal-actions .ad-btn-confirm:hover {
+  background: #a82f23;
+}
+
+.admin-page.dark .ad-modal {
+  background: #26332a;
+  color: #e6f0e8;
+}
+
+.admin-page.dark .ad-modal p {
+  color: #aebfb1;
+}
+
+.admin-page.dark .ad-modal-actions .ad-btn-cancel {
+  background: #31413a;
+  color: #e6f0e8;
+}
+
+@keyframes ad-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ad-pop {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ad-modal-overlay,
+  .ad-modal {
+    animation: none;
+  }
 }
 
 @keyframes fadeIn {

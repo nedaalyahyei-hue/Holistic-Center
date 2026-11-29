@@ -33,8 +33,9 @@ body {
 }
 
 .customer-navbar {
-  position: relative;
-  z-index: 2;
+  position: sticky;
+  top: 0;
+  z-index: 10;
   height: 50px;
   background: #edf7ef;
   display: flex;
@@ -106,6 +107,71 @@ body {
   transform: scale(1.1);
 }
 
+/* ===== Navbar left buttons (menu + profile) ===== */
+.nav-left {
+  gap: 10px;
+}
+
+.nav-left .menu-btn,
+.nav-left > a {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: rgba(111, 154, 116, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  text-decoration: none;
+  transition: background 0.2s ease;
+}
+
+.nav-left .menu-icon,
+.nav-left .profile-icon {
+  font-size: 22px;
+  color: #4f7f55;
+  transform: none;
+  transition: color 0.2s ease;
+}
+
+.nav-left .menu-btn:hover,
+.nav-left > a:hover {
+  background: #7aa27d;
+}
+
+.nav-left .menu-btn:hover .menu-icon,
+.nav-left > a:hover .profile-icon {
+  color: #fff;
+  transform: none;
+}
+
+.nav-left .menu-btn:focus-visible,
+.nav-left > a:focus-visible {
+  outline: 2px solid #4f7f55;
+  outline-offset: 2px;
+}
+
+/* dark mode */
+.customer-page.dark .nav-left .menu-btn,
+.customer-page.dark .nav-left > a {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.customer-page.dark .nav-left .menu-btn .menu-icon,
+.customer-page.dark .nav-left > a .profile-icon {
+  color: #9bd5a6;
+}
+
+.customer-page.dark .nav-left .menu-btn:hover,
+.customer-page.dark .nav-left > a:hover {
+  background: #5d8a62;
+}
+
+.customer-page.dark .nav-left .menu-btn:hover .menu-icon,
+.customer-page.dark .nav-left > a:hover .profile-icon {
+  color: #fff;
+}
+
 .customer-main {
   position: relative;
   z-index: 1;
@@ -113,44 +179,125 @@ body {
   min-height: calc(100vh - 50px);
 }
 
+/* ===== Sidebar (same style as Center dashboard) ===== */
+
 .customer-sidebar {
   width: 265px;
   background: rgba(236, 247, 235, 0.75);
-  padding: 12px 8px;
+  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  border-right: 1px solid rgba(90, 130, 95, 0.15);
+
+  /* ثابت أثناء السكرول */
+  position: sticky;
+  top: 50px;                      /* ارتفاع الـ navbar */
+  height: calc(100vh - 50px);
+  align-self: flex-start;
 }
 
-.customer-sidebar a {
-  color: #222;
+.customer-sidebar .cs-logo {
+  display: flex;
+  justify-content: center;
+  padding: 18px 16px 10px;
+}
+
+.customer-sidebar .cs-logo img {
+  height: 56px;
+  width: auto;
+  object-fit: contain;
+}
+
+.customer-sidebar .cs-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 14px;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.customer-sidebar .cs-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 13px 16px;
+  border-radius: 14px;
+  color: #3a4a3d;
+  font-size: 17px;
+  font-weight: 500;
   text-decoration: none;
-  font-size: 18px;        
-  font-weight: 700;       
-  padding: 8px 10px;
-  display: block;
-  border-radius: 6px;
-  transition: 0.2s;
+  white-space: nowrap;
+  transition: background 0.2s ease, color 0.2s ease;
 }
 
-.customer-sidebar a:hover {
-  background: #d6f0de;
+.customer-sidebar .cs-icon {
+  font-size: 22px;
+  flex-shrink: 0;
+  color: #6f9a74;
+  transition: color 0.2s ease;
+}
+
+.customer-sidebar .cs-item:hover {
+  background: rgba(111, 154, 116, 0.16);
   color: #2f7a4f;
 }
 
-.logout-link {
-  margin-top: auto;
-  padding: 10px;
-  font-size: 18px;     
-  font-weight: 700;    
-  cursor: pointer;
-  border-radius: 6px;
-  transition: 0.2s;
+.customer-sidebar .cs-item.cs-active {
+  background: #7aa27d;
+  color: #fff;
+  font-weight: 600;
 }
 
-.logout-link:hover {
-  background: #f5dcdc;
-  color: red;
+.customer-sidebar .cs-item.cs-active .cs-icon {
+  color: #fff;
+}
+
+.customer-sidebar .cs-badge {
+  margin-left: auto;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #e74c3c;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.customer-sidebar .cs-logout {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  padding: 18px 28px;
+  border: 0;
+  border-top: 1px solid rgba(90, 130, 95, 0.2);
+  background: transparent;
+  color: #c0392b;
+  font-size: 16px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.2s ease;
+}
+
+.customer-sidebar .cs-logout .cs-icon {
+  color: #c0392b;
+}
+
+.customer-sidebar .cs-logout:hover {
+  background: rgba(192, 57, 43, 0.08);
+}
+
+.customer-sidebar .cs-item:focus-visible,
+.customer-sidebar .cs-logout:focus-visible {
+  outline: 2px solid #4f7f55;
+  outline-offset: -2px;
 }
 
 .customer-content {
@@ -1003,18 +1150,37 @@ box-shadow: 0 4px 12px rgba(0,0,0,0.15);
   color: #9bd5a6;
 }
 
+/* Sidebar dark mode */
 .customer-page.dark .customer-sidebar {
   background: rgba(24, 34, 28, 0.9);
+  border-right-color: rgba(255, 255, 255, 0.08);
 }
 
-.customer-page.dark .customer-sidebar a,
-.customer-page.dark .logout-link {
+.customer-page.dark .customer-sidebar .cs-item {
   color: #f4f4f4;
 }
 
-.customer-page.dark .customer-sidebar a:hover {
+.customer-page.dark .customer-sidebar .cs-item:hover {
   background: #263b2d;
   color: #9bd5a6;
+}
+
+.customer-page.dark .customer-sidebar .cs-item.cs-active {
+  background: #5d8a62;
+  color: #fff;
+}
+
+.customer-page.dark .customer-sidebar .cs-logout {
+  border-top-color: rgba(255, 255, 255, 0.1);
+  color: #ff7b6b;
+}
+
+.customer-page.dark .customer-sidebar .cs-logout .cs-icon {
+  color: #ff7b6b;
+}
+
+.customer-page.dark .customer-sidebar .cs-logout:hover {
+  background: rgba(255, 123, 107, 0.1);
 }
 
 .customer-page.dark h1,
@@ -1298,7 +1464,6 @@ box-shadow: 0 4px 12px rgba(0,0,0,0.15);
   margin: 28px 0;
 }
 
-\\me
 .calendar-day { cursor: pointer; }
 .calendar-day.selected { background: #2e7d5b; color: white; }
 .calendar-day.disabled { opacity: 0.3; cursor: not-allowed; }
@@ -1514,14 +1679,14 @@ box-shadow: 0 4px 12px rgba(0,0,0,0.15);
 
 .customer-page .customer-sidebar.sidebar-open {
   width: 265px;
-  padding: 12px 8px;
+  padding: 0;
   opacity: 1;
   visibility: visible;
 }
 
 .customer-page .customer-sidebar.sidebar-closed {
   width: 0;
-  padding: 12px 0;
+  padding: 0;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -1591,6 +1756,125 @@ box-shadow: 0 4px 12px rgba(0,0,0,0.15);
 
 @media (prefers-reduced-motion: reduce) {
   .center-card-customer:hover::after {
+    animation: none;
+  }
+}
+
+/* ===== Logout confirmation modal ===== */
+.cs-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 30, 22, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3000;
+  animation: cs-fade 0.15s ease;
+}
+
+.cs-modal {
+  width: min(380px, 90vw);
+  background: #fff;
+  color: #2f3d32;
+  border-radius: 18px;
+  padding: 28px 26px 22px;
+  text-align: center;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+  animation: cs-pop 0.18s ease;
+}
+
+.cs-modal-icon {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: rgba(192, 57, 43, 0.12);
+  color: #c0392b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+}
+
+.cs-modal h3 {
+  margin: 0 0 6px;
+  font-size: 20px;
+}
+
+.cs-modal p {
+  margin: 0 0 22px;
+  font-size: 15px;
+  color: #5b6a5e;
+}
+
+.cs-modal-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.cs-modal-actions button {
+  flex: 1;
+  padding: 11px 0;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.cs-modal-actions .cs-btn-cancel {
+  background: #eef3ee;
+  color: #3a4a3d;
+  border-color: rgba(90, 130, 95, 0.25);
+}
+
+.cs-modal-actions .cs-btn-cancel:hover {
+  background: #e1ebe1;
+}
+
+.cs-modal-actions .cs-btn-confirm {
+  background: #c0392b;
+  color: #fff;
+}
+
+.cs-modal-actions .cs-btn-confirm:hover {
+  background: #a82f23;
+}
+
+/* Modal dark mode */
+.customer-page.dark .cs-modal {
+  background: #26332a;
+  color: #e6f0e8;
+}
+
+.customer-page.dark .cs-modal p {
+  color: #aebfb1;
+}
+
+.customer-page.dark .cs-modal-actions .cs-btn-cancel {
+  background: #31413a;
+  color: #e6f0e8;
+}
+
+.customer-page.dark .cs-modal-actions .cs-btn-confirm {
+  border-color: transparent;
+  color: #fff;
+}
+
+@keyframes cs-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes cs-pop {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-modal-overlay,
+  .cs-modal {
     animation: none;
   }
 }

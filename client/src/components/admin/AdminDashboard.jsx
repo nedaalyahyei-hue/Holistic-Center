@@ -1,11 +1,9 @@
-
 import React, { useState, useEffect } from "react";
 import "./Admin.css";
 
 // Import icons used in the Admin Dashboard
 import { MdLanguage } from "react-icons/md";
 import { FaUsers, FaPlus, FaMoon, FaSun, FaBars, FaHome, FaRegUserCircle } from "react-icons/fa";
-import { IoLogOutOutline } from "react-icons/io5";
 
 // Used to move between pages
 import { useNavigate } from "react-router-dom";
@@ -13,8 +11,8 @@ import { useNavigate } from "react-router-dom";
 // Used to display charts
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, } from "recharts";
 
-// Used to show message notifications
-import MessageNotification from "./MessageNotification";
+// Shared sidebar for all Admin pages
+import AdminSidebar from "./AdminSidebar";
 
 export default function AdminDashboard() {
 
@@ -351,70 +349,8 @@ export default function AdminDashboard() {
         {/* Main page layout */}
         <div className="layout">
 
-          {/* Sidebar navigation menu */}
-          <div className={`sidebar ${open ? "open" : ""}`}>
-
-            <div className="sidebar-content">
-
-              {/* Dashboard menu */}
-              <div
-                className="sidebar-item active"
-                onClick={() => {
-                  setActiveCard("");
-                  document.querySelector(".content-wrapper")?.scrollTo({
-                    top: 0,
-                    behavior: "smooth",
-                  });
-                }}
-              >
-                Dashboard
-              </div>
-
-              {/* Admin Management menu */}
-              <div
-                className="sidebar-item"
-                onClick={() => navigate("/admin/management")}
-              >
-                Admin Management
-              </div>
-
-              {/* Register Center menu */}
-              <div
-                className="sidebar-item"
-                onClick={() => navigate("/admin/register-center")}
-              >
-                Register Center
-              </div>
-
-              {/* Category Management menu */}
-              <div
-                className="sidebar-item"
-                onClick={() => navigate("/admin/treatments")}
-              >
-                Category Management
-              </div>
-
-              {/* Messages menu */}
-              <div
-                className="sidebar-item"
-                onClick={() => navigate("/admin/messages")}
-              >
-                Messages
-
-                {/* Show message notifications */}
-                <MessageNotification />
-              </div>
-            </div>
-
-            {/* Logout and return to home page */}
-            <div
-              className="sidebar-logout"
-              onClick={() => navigate("/")}
-            >
-              <IoLogOutOutline style={{ marginRight: '8px' }} />
-              Logout
-            </div>
-          </div>
+          {/* Sidebar navigation menu (shared component) */}
+          <AdminSidebar open={open} onDashboardClick={() => setActiveCard("")} />
 
           {/* Main Dashboard content */}
           <div className="content-wrapper">

@@ -1,17 +1,15 @@
-
 import React, { useState } from "react";
 import "./Admin.css";
 
 // Import icons used in the Register Center page
 import { FaMoon, FaSun, FaBars, FaPlus, FaHome, FaEnvelope, FaEye, FaEyeSlash } from "react-icons/fa";
-import { MdLanguage, MdDashboard } from "react-icons/md";
-import { IoLogOutOutline } from "react-icons/io5";
+import { MdLanguage } from "react-icons/md";
 
 // Used to move between pages
 import { useNavigate } from "react-router-dom";
 
-// Used to show message notifications
-import MessageNotification from "./MessageNotification";
+// Shared sidebar for all Admin pages
+import AdminSidebar from "./AdminSidebar";
 
 // Import center registration validation rules
 import CenterValidation from "../../validations/CenterValidation";
@@ -215,46 +213,8 @@ export default function RegisterCenter() {
         {/* Main page layout */}
         <div className="layout">
 
-          {/* Sidebar navigation menu */}
-          <div className={`sidebar ${open ? "open" : ""}`}>
-
-            <div className="sidebar-content">
-
-              {/* Dashboard menu */}
-              <div className="sidebar-item" onClick={() => navigate("/admin/dashboard")}>Dashboard</div>
-
-              {/* Admin Management menu */}
-              <div className="sidebar-item" onClick={() => navigate("/admin/management")}>Admin Management</div>
-
-              {/* Current page */}
-              <div className="sidebar-item active">Register Center</div>
-
-              {/* Category Management menu */}
-              <div
-                className="sidebar-item"
-                onClick={() => navigate("/admin/treatments")}
-              >
-                Category Management
-              </div>
-
-              {/* Messages menu */}
-              <div
-                className="sidebar-item"
-                onClick={() => navigate("/admin/messages")}
-              >
-                Messages
-
-                {/* Show message notifications */}
-                <MessageNotification />
-              </div>
-
-            </div>
-
-            {/* Logout and return to home page */}
-            <div className="sidebar-logout" onClick={() => navigate("/")}>
-              <IoLogOutOutline style={{ marginRight: '8px' }} /> Logout
-            </div>
-          </div>
+          {/* Sidebar navigation menu (shared component) */}
+          <AdminSidebar open={open} />
 
           {/* Main Register Center content */}
           <div className="content-wrapper">
