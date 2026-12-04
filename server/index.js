@@ -256,6 +256,17 @@ app.post("/register-center", async (req, res) => {
       return res.send({ message: "Center Exists" });
     }
 
+    // Check duplicate center name (case-insensitive)
+    const existingCenter = await CenterModel.findOne({
+      centerName: new RegExp(`^${escapeRegex(username.trim())}$`, "i"),
+    });
+
+    if (existingCenter) {
+      return res.send({
+        message: "Center name already exists.",
+      });
+    }
+
     const hashedPassword = await bcrypt.hash(password, 10);
     const verificationToken = crypto.randomBytes(32).toString("hex");
     const verificationExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000);
@@ -891,6 +902,18 @@ app.put("/admin/centers/:id", async (req, res) => {
     if (!centerName || !centerName.trim()) {
       return res.status(400).json({
         message: "Center name is required",
+      });
+    }
+
+    // Check duplicate center name (case-insensitive)
+    const existingCenter = await CenterModel.findOne({
+      _id: { $ne: req.params.id },
+      centerName: new RegExp(`^${escapeRegex(centerName.trim())}$`, "i"),
+    });
+
+    if (existingCenter) {
+      return res.status(409).json({
+        message: "Center name already exists.",
       });
     }
 
@@ -1876,7 +1899,16 @@ app.get("/treatments/:id", async (req, res) => {
   try {
     const treatment = await TreatmentModel.findById(req.params.id);
     if (!treatment) return res.send({ message: "Treatment not found" });
-    res.send({ message: "success", treatment });
+    const center = await UserModel.findById(treatment.centerId)
+      .select("username");
+
+    res.send({
+      message: "success",
+      treatment: {
+        ...treatment.toObject(),
+        centerName: center?.username || "Unknown Center",
+      },
+    });
   } catch (error) {
     res.send({ message: "Get Treatment Error: " + error.message });
   }

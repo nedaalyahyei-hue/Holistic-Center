@@ -1878,3 +1878,22 @@ box-shadow: 0 4px 12px rgba(0,0,0,0.15);
     animation: none;
   }
 }
+
+/* Manage Booking Search */
+.booking-search-input {
+  display: block;
+  width: 100%;
+  max-width: 400px;
+  padding: 12px 18px;
+  margin: 0 auto 25px;
+  border: 1px solid #76a37b;
+  border-radius: 12px;
+  font-size: 15px;
+  background: white;
+  outline: none;
+}
+
+.booking-search-input:focus {
+  border-color: #4f8577;
+  box-shadow: 0 0 5px rgba(79, 133, 119, 0.3);
+}

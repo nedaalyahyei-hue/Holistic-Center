@@ -28,18 +28,11 @@ export default function BookingConfirmation() {
     return `${String(displayHour).padStart(2, "0")}:${minutes || "00"} ${period}`;
   };
 
-  const confirmBooking = async () => {
-    if (saving) return;
-
+  const confirmBooking = () => {
     const user = JSON.parse(localStorage.getItem("user") || "null");
 
     if (!user?.email) {
       setError("Please login first to book an appointment.");
-
-      setTimeout(() => {
-        navigate("/login");
-      }, 7000);
-
       return;
     }
 
@@ -48,40 +41,16 @@ export default function BookingConfirmation() {
       return;
     }
 
-    setSaving(true);
-    setError("");
-
-    try {
-      const response = await fetch("http://localhost:3002/bookings", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          treatmentId,
-          date,
-          slotStart,
-          customerName: user.username,
-          customerEmail: user.email,
-        }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok || data.message !== "success") {
-        setError(data.message || "Booking failed. Please try again.");
-        return;
-      }
-
-      navigate("/customer/history", { replace: true });
-    } catch (err) {
-      console.error("Booking error:", err);
-      setError("Unable to save booking. Please try again.");
-    } finally {
-      setSaving(false);
-    }
+    navigate("/customer/payment", {
+      state: {
+        treatment,
+        treatmentId,
+        date,
+        slotStart,
+      },
+    });
   };
-
+  
   return (
     <CustomerLayout>
       <div className="booking-content">
@@ -136,4 +105,3 @@ export default function BookingConfirmation() {
     </CustomerLayout>
   );
 }
- 

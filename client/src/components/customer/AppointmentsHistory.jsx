@@ -5,6 +5,7 @@ import { FaRegStar, FaStar } from "react-icons/fa";
 
 export default function AppointmentsHistory({ embedded = false }) {
   const [bookings, setBookings] = useState([]);
+  const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState(null);
   const [editDate, setEditDate] = useState("");
@@ -307,13 +308,29 @@ export default function AppointmentsHistory({ embedded = false }) {
   const content = (
     <div className="history-content">
       <h1>Manage Booking</h1>
+      <input
+        type="text"
+        placeholder="Search by center or treatment..."
+        value={searchTerm}
+        onChange={(e) => setSearchTerm(e.target.value)}
+        className="booking-search-input"
+      />
 
       {loading ? (
         <p>Loading bookings...</p>
       ) : bookings.length === 0 ? (
         <p>No bookings found.</p>
+      ) : !bookings.some((booking) =>
+        (booking.centerName || "").toLowerCase().includes(searchTerm.trim().toLowerCase()) ||
+        (booking.treatmentName || "").toLowerCase().includes(searchTerm.trim().toLowerCase())
+      ) ? (
+        <p>No matching bookings found.</p>
       ) : (
         [...bookings]
+          .filter((booking) =>
+            (booking.centerName || "").toLowerCase().includes(searchTerm.trim().toLowerCase()) ||
+            (booking.treatmentName || "").toLowerCase().includes(searchTerm.trim().toLowerCase())
+          )
           .sort((a, b) => {
             const dateA = new Date(`${a.date}T${a.slotStart || a.time || "00:00"}`);
             const dateB = new Date(`${b.date}T${b.slotStart || b.time || "00:00"}`);
