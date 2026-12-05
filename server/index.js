@@ -3218,8 +3218,8 @@ app.get("/customer/centers/:centerId/treatments", async (req, res) => {
     });
   }
 });
-// ================= AI Chatbot =================
-const CHATBOT_MODEL = process.env.CHATBOT_MODEL || "claude-sonnet-5-5";
+
+// ================= AI Chatbot (Gemini) =================
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 // The rules of the website. When the logic of the website changes, update this text only.
@@ -3333,7 +3333,9 @@ function chatLimited(ip) {
 
 app.post("/chatbot", async (req, res) => {
   try {
-    if (!process.env.ANTHROPIC_API_KEY) return res.send({ message: "Chatbot is not configured" });
+    if (!process.env.GEMINI_API_KEY || !process.env.GEMINI_MODEL) {
+      return res.send({ message: "Chatbot is not configured" });
+    }
     if (chatLimited(req.ip)) return res.send({ message: "Too many questions. Please wait a minute." });
 
     const { messages, customerEmail } = req.body;
@@ -3364,6 +3366,7 @@ Rules for answering:
 - Use ONLY the information below. Never invent prices, times, centers, policies or features. If the information is not below (for example how payment works), say you are not sure and suggest contacting the admin from the contact page.
 - You cannot book, cancel or refund for the customer. Explain the steps they can do on the website.
 - Never give information about other customers.
+- If asked who you are, say you are the HCS assistant (an AI assistant).
 
 === HOW THE WEBSITE WORKS ===
 ${SITE_RULES}
@@ -3374,27 +3377,40 @@ ${live}
 === BOOKINGS OF THE CUSTOMER WHO IS CHATTING ===
 ${mine || "Not logged in."}`;
 
-    const r = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "x-api-key": process.env.ANTHROPIC_API_KEY,
-        "anthropic-version": "2023-06-01",
-      },
-      body: JSON.stringify({ model: CHATBOT_MODEL, max_tokens: 700, system, messages: history }),
-    });
+    const r = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_MODEL}:generateContent`,
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-goog-api-key": process.env.GEMINI_API_KEY,
+        },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: system }] },
+          contents: history.map((m) => ({
+            role: m.role === "assistant" ? "model" : "user",
+            parts: [{ text: m.content }],
+          })),
+          generationConfig: { maxOutputTokens: 1000 },
+        }),
+      }
+    );
 
     const data = await r.json();
     if (!r.ok) {
-      console.error("Chatbot API Error:", data);
+      console.error("Chatbot API Error:", JSON.stringify(data));
       return res.send({ message: "Chatbot is not available now" });
     }
 
-    const reply = (data.content || [])
-      .filter((b) => b.type === "text")
-      .map((b) => b.text)
+    const reply = (data.candidates?.[0]?.content?.parts || [])
+      .map((p) => p.text || "")
       .join("\n")
       .trim();
+
+    if (!reply) {
+      console.error("Chatbot empty reply:", JSON.stringify(data));
+      return res.send({ message: "Chatbot is not available now" });
+    }
 
     res.send({ message: "success", reply });
   } catch (error) {
