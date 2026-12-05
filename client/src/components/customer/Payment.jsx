@@ -19,8 +19,10 @@ export default function Payment() {
   const [agreed, setAgreed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [paymentSuccess, setPaymentSuccess] = useState(false);
+
   const handlePayment = async () => {
-    if (saving) return;
+    if (saving || paymentSuccess) return;
 
     setError("");
 
@@ -85,7 +87,7 @@ export default function Payment() {
         return;
       }
 
-      navigate("/customer/history", { replace: true });
+      setPaymentSuccess(true);
 
     } catch (err) {
       console.error("Booking error:", err);
@@ -97,6 +99,34 @@ export default function Payment() {
 
   return (
     <CustomerLayout>
+    {(saving || paymentSuccess) && (
+  <div className="payment-status-overlay">
+    <div className="payment-status-popup">
+      {saving ? (
+        <>
+          <div className="payment-spinner"></div>
+          <h2>Processing Payment...</h2>
+          <p>Please wait.</p>
+        </>
+      ) : (
+        <>
+          <div className="payment-success-icon">✓</div>
+          <h2>Payment Successful!</h2>
+          <p>Your booking has been confirmed.</p>
+          <button
+            className="pay-btn"
+            onClick={() =>
+              navigate("/customer/history", { replace: true })
+            }
+          >
+            Manage Booking
+          </button>
+        </>
+      )}
+    </div>
+  </div>
+)}
+
       <div className="payment-content">
         <h1>Treatment Payment</h1>
         <div className="payment-policy">
