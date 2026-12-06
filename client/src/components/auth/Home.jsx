@@ -331,7 +331,7 @@ const highlightSuggestion = (suggestion) => {
                       setShowSuggestions(false);
                     }}
                   >
-                    {suggestion}
+                    {highlightSuggestion(suggestion)}
                   </div>
                 ))}
               </div>
