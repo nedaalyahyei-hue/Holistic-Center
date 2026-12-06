@@ -158,6 +158,38 @@ export default function Home() {
     ),
   ].slice(0, 8);
 
+const highlightSuggestion = (suggestion) => {
+
+  const term = searchTerm.trim();
+ 
+  if (!term) return suggestion;
+ 
+  const index = suggestion.toLowerCase().indexOf(term.toLowerCase());
+ 
+  if (index === -1) return suggestion;
+ 
+  return (
+<>
+<span className="suggestion-unmatched">
+
+        {suggestion.slice(0, index)}
+</span>
+ 
+      <span className="suggestion-matched">
+
+        {suggestion.slice(index, index + term.length)}
+</span>
+ 
+      <span className="suggestion-unmatched">
+
+        {suggestion.slice(index + term.length)}
+</span>
+</>
+
+  );
+
+};
+ 
   // Filter the real centers by the search text
   const filteredCenters = !searchTerm.trim()
     ? centers
