@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from "react";
 import CustomerLayout from "./CustomerLayout";
 import "./Customer.css";
-import { FaRegStar, FaStar } from "react-icons/fa";
+import { FaRegStar, FaStar, FaDownload } from "react-icons/fa";
+import { jsPDF } from "jspdf";
+import autoTable from "jspdf-autotable";
 
 export default function AppointmentsHistory({ embedded = false }) {
   const [bookings, setBookings] = useState([]);
@@ -305,9 +307,84 @@ export default function AppointmentsHistory({ embedded = false }) {
       return String(bookingId) === String(booking._id);
     });
 
+  const downloadReport = () => {
+    const doc = new jsPDF({
+      orientation: "landscape",
+    });
+
+    doc.setFontSize(22);
+    doc.setTextColor(79, 133, 119);
+    doc.text("Holistic Center System", 148, 20, {
+      align: "center",
+    });
+
+    doc.setFontSize(16);
+    doc.setTextColor(0, 0, 0);
+    doc.text("Booking History Report", 148, 30, {
+      align: "center",
+    });
+
+    doc.setFontSize(11);
+    doc.text(`Customer Name: ${user?.username || "N/A"}`, 14, 45);
+    doc.text(`Report Date: ${new Date().toLocaleDateString("en-GB")}`, 14, 53);
+    doc.text(`Total Bookings: ${bookings.length}`, 14, 61);
+
+    autoTable(doc, {
+      startY: 70,
+      head: [[
+        "No.",
+        "Center",
+        "Treatment",
+        "Date",
+        "Time",
+        "Price (OMR)",
+        "Booking Status",
+        "Refund Status",
+      ]],
+
+      body: bookings.map((booking, index) => [
+        index + 1,
+        booking.centerName || "Unknown Center",
+        booking.treatmentName || "N/A",
+        booking.date,
+        formatTime(booking.slotStart || booking.time),
+        booking.price ?? "N/A",
+        booking.status || "N/A",
+        getBookingRefunds(booking)
+          .map((refund) => refund.status)
+          .join(", ") || "No Refund Request",
+      ]),
+
+      headStyles: {
+        fillColor: [79, 133, 119],
+        textColor: [255, 255, 255],
+      },
+
+      alternateRowStyles: {
+        fillColor: [240, 247, 243],
+      },
+
+      styles: {
+        fontSize: 10,
+        cellPadding: 4,
+      },
+    });
+
+    doc.save("HCS-Booking-Report.pdf");
+  };
+
   const content = (
     <div className="history-content">
       <h1>Manage Booking</h1>
+      <button
+        type="button"
+        className="download-report-btn"
+        onClick={downloadReport}
+        disabled={loading || bookings.length === 0}
+      >
+        <FaDownload />
+        Download Report
+      </button>
       <input
         type="text"
         placeholder="Search by center or treatment..."

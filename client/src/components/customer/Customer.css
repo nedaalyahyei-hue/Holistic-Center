@@ -2071,3 +2071,30 @@ box-shadow: 0 4px 12px rgba(0,0,0,0.15);
   background: #5d8a62;
   color: #fff;
 }
+
+/* Download PDF Report Button */
+.download-report-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0 auto 20px;
+  padding: 12px 20px;
+  background-color: #4f8577;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+
+.download-report-btn:hover {
+  background-color: #3d6b60;
+}
+
+.download-report-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
