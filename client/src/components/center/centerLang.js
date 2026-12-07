@@ -225,6 +225,8 @@ const dict = {
     errSpecialty: "Specialty is required (at least 2 characters).",
     addDoctor: "Add Doctor",
     myDoctors: "Registered Doctors",
+    searchDoctorPh: "Search doctor by name...",
+    noSearchResults: "No doctors match your search.",
     noDoctors: "No doctors registered yet.",
     confirmDeleteDoctor: 'Delete doctor "{name}"? The doctor will be removed from all treatment schedules. Past bookings and statistics stay.',
 
@@ -495,6 +497,8 @@ const dict = {
     errSpecialty: "التخصص مطلوب (حرفان على الأقل).",
     addDoctor: "إضافة دكتور",
     myDoctors: "الأطباء المسجلون",
+    searchDoctorPh: "ابحث عن دكتور بالاسم...",
+    noSearchResults: "لا يوجد دكتور بهذا الاسم.",
     noDoctors: "لا يوجد أطباء مسجلون بعد.",
     confirmDeleteDoctor: 'هل تريد حذف الدكتور "{name}"؟ سيتم إزالته من جداول جميع العلاجات، وتبقى الحجوزات السابقة والإحصائيات.',
 
@@ -626,8 +630,6 @@ const dict = {
     "srv:This doctor is used in a treatment at another location. Change that treatment first.": "هذا الدكتور مستخدم في علاج بفرع آخر. غيّر ذلك العلاج أولاً",
     "srv:This location has doctors. Move or delete the doctors first.": "هذا الموقع فيه أطباء. انقل الأطباء أو احذفهم أولاً",
     "srv:At least one time slot is required": "أضف موعداً واحداً على الأقل",
-
-
   },
 };
 

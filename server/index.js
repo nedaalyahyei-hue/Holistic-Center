@@ -2072,11 +2072,28 @@ app.get("/treatments/:id/availability/:date", async (req, res) => {
       return res.send({ message: "success", open: false, slots: [] });
     }
 
-    const booked = await BookingModel.find({
+    // When a center edits an existing booking, do not mark that booking's
+    // own slot as unavailable. The booking ID is optional for all other callers.
+    const bookingId = req.query.bookingId;
+    const bookedFilter = {
       treatmentId: id,
       date,
       status: { $ne: "cancelled" },
-    }).select("slotStart");
+    };
+
+    if (bookingId && mongoose.isValidObjectId(bookingId)) {
+      const editingBooking = await BookingModel.findOne({
+        _id: bookingId,
+        treatmentId: id,
+        date,
+      }).select("_id");
+
+      if (editingBooking) {
+        bookedFilter._id = { $ne: editingBooking._id };
+      }
+    }
+
+    const booked = await BookingModel.find(bookedFilter).select("slotStart");
     const bookedSet = new Set(booked.map((b) => b.slotStart));
 
     const slots = [...treatment.slots]
@@ -2423,11 +2440,15 @@ app.put("/bookings/:id/respond", async (req, res) => {
   }
 });
 
-// Center changes the booking date.
+// Center changes a booking's date and, when supplied, its time slot.
 // The customer's permission is taken by phone (outside the website),
 // so the server only checks that the booking belongs to the center that asks.
 app.put("/bookings/:id/date", async (req, res) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.send({ message: "Booking not found" });
+    }
+
     const booking = await BookingModel.findById(req.params.id);
     if (!booking) return res.send({ message: "Booking not found" });
 
@@ -2435,51 +2456,118 @@ app.put("/bookings/:id/date", async (req, res) => {
       return res.send({ message: "This booking does not belong to your center" });
     }
 
-    // validate the new date
+    // Validate the new date.
     const newDate = req.body.date;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(newDate || "")) {
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(newDate || "")) {
       return res.send({ message: "Invalid date" });
     }
+
+    const parsedDate = new Date(newDate + "T00:00:00Z");
+    if (Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== newDate) {
+      return res.send({ message: "Invalid date" });
+    }
+
     const today = new Date().toISOString().slice(0, 10);
     if (newDate < today) return res.send({ message: "Invalid date" });
 
+    let newSlot = null;
+    let newSlotStart = booking.slotStart;
+    let newSlotEnd = booking.slotEnd;
+
     if (booking.treatmentId) {
       const treatment = await TreatmentModel.findById(booking.treatmentId);
-      if (treatment) {
-        const weekday = new Date(newDate + "T00:00:00Z").getUTCDay();
-        if (!treatment.workDays.includes(weekday)) {
-          return res.send({ message: "The center is closed on this day" });
-        }
+
+      if (!treatment) {
+        return res.send({ message: "Treatment not found" });
+      }
+
+      if (String(treatment.centerId) !== String(booking.centerId)) {
+        return res.send({ message: "This booking does not belong to your center" });
+      }
+
+      const weekday = parsedDate.getUTCDay();
+      if (!(treatment.workDays || []).map(Number).includes(weekday)) {
+        return res.send({ message: "The center is closed on this day" });
+      }
+
+      // A treatment booking must select one of the treatment's current slots.
+      // If an older client sends no slotStart, retain the existing slot.
+      const requestedSlotStart = req.body.slotStart || booking.slotStart;
+      if (!requestedSlotStart) {
+        return res.send({ message: "Please select an available time slot" });
+      }
+
+      newSlot = (treatment.slots || []).find((slot) => slot.start === requestedSlotStart);
+      if (!newSlot) {
+        return res.send({ message: "This time slot is no longer available" });
+      }
+
+      newSlotStart = newSlot.start;
+      newSlotEnd = newSlot.end;
+
+      // A slot occupied by another non-cancelled booking cannot be selected.
+      const slotConflict = await BookingModel.findOne({
+        _id: { $ne: booking._id },
+        treatmentId: treatment._id,
+        date: newDate,
+        slotStart: newSlot.start,
+        status: { $ne: "cancelled" },
+      }).select("_id");
+
+      if (slotConflict) {
+        return res.send({ message: "This time slot is already booked" });
+      }
+    } else if (req.body.slotStart) {
+      // Legacy/test bookings without a treatment do not have a schedule
+      // from which the server can validate a replacement slot.
+      return res.send({ message: "Cannot change the time for this booking" });
+    }
+
+    // Check whether this customer has another booking overlapping the new slot.
+    // Exclude the booking being edited so it never conflicts with itself.
+    if (newSlotStart && newSlotEnd && booking.customerEmail) {
+      const customerConflict = await BookingModel.findOne({
+        _id: { $ne: booking._id },
+        customerEmail: booking.customerEmail,
+        date: newDate,
+        status: { $ne: "cancelled" },
+        slotStart: { $lt: newSlotEnd },
+        slotEnd: { $gt: newSlotStart },
+      }).select("_id");
+
+      if (customerConflict) {
+        return res.send({
+          message: "The customer already has another booking at this time.",
+        });
       }
     }
 
-    // Check customer booking time conflict
-    const customerConflict = await BookingModel.findOne({
-      _id: { $ne: booking._id },
-      customerEmail: booking.customerEmail,
-      date: newDate,
-      status: { $ne: "cancelled" },
-      slotStart: { $lt: booking.slotEnd },
-      slotEnd: { $gt: booking.slotStart },
-    });
+    // Update date and all slot details together.
+    booking.date = newDate;
 
-    if (customerConflict) {
-      return res.send({
-        message: "The customer already has another booking at this time.",
-      });
+    if (newSlot) {
+      booking.time = newSlot.start;
+      booking.slotStart = newSlot.start;
+      booking.slotEnd = newSlot.end;
+      booking.doctor = newSlot.doctor;
+      booking.doctorId = newSlot.doctorId || undefined;
     }
 
-    booking.date = newDate;
     booking.changeType = "";
     booking.changeStatus = "none";
+
     try {
       await booking.save();
     } catch (e) {
-      if (e.code === 11000) return res.send({ message: "This slot is already booked on that date" });
+      if (e.code === 11000) {
+        return res.send({ message: "This time slot is already booked on that date" });
+      }
       throw e;
     }
+
     res.send({ message: "success", booking });
   } catch (error) {
+    console.error("Update Booking Date/Time Error:", error);
     res.send({ message: "Update Date Error: " + error.message });
   }
 });

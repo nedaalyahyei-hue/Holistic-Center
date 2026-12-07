@@ -1,5 +1,14 @@
 import React, { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import {
+  FiCalendar,
+  FiClock,
+  FiMapPin,
+  FiTag,
+  FiActivity,
+  FiCheckCircle,
+  FiArrowLeft,
+} from "react-icons/fi";
 import CustomerLayout from "./CustomerLayout";
 import "./Customer.css";
 
@@ -7,8 +16,7 @@ export default function BookingConfirmation() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const { treatment, treatmentId, date, slotStart } =
-    location.state || {};
+  const { treatment, treatmentId, date, slotStart } = location.state || {};
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -88,54 +96,110 @@ export default function BookingConfirmation() {
   
   return (
     <CustomerLayout>
-      <div className="booking-content">
-        <h1>Confirm Booking</h1>
-
-        <div className="confirm-card">
-          <p>
-            <strong>Treatment:</strong>{" "}
-            {treatment?.name || treatment?.trName}
-          </p>
-
-          <p>
-            <strong>Location:</strong>{" "}
-            {treatment?.location || "Not available"}
-          </p>
-
-          <p>
-            <strong>Date:</strong> {date}
-          </p>
-
-          <p>
-            <strong>Time:</strong> {formatTime(slotStart)}
-          </p>
-
-          <p>
-            <strong>Duration:</strong> {treatment?.duration} minutes
-          </p>
-
-          <p>
-            <strong>Price:</strong> {treatment?.price} OMR
+      <div className="booking-content confirm-page-wrapper">
+        <div className="confirm-header">
+          <span className="confirm-badge">Booking Summary</span>
+          <h1>Confirm Your Appointment</h1>
+          <p className="confirm-subtitle">
+            Please review your session details before proceeding to payment
           </p>
         </div>
 
-        {error && <p style={{ color: "red" }}>{error}</p>}
+        <div className="confirm-ticket-card">
+          {/* Top Highlight Banner */}
+          <div className="confirm-ticket-top">
+            <div className="confirm-treatment-icon">
+              <FiActivity />
+            </div>
+            <div>
+              <span className="confirm-label">Selected Treatment</span>
+              <h2 className="confirm-treatment-name">
+                {treatment?.name || treatment?.trName || "Wellness Session"}
+              </h2>
+            </div>
+          </div>
 
-        <button
-          className="booking-btn"
-          onClick={confirmBooking}
-          disabled={saving}
-        >
-          {saving ? "Confirming..." : "Confirm Booking"}
-        </button>
+          {/* Ticket Divider with Cutout Circles */}
+          <div className="confirm-ticket-divider">
+            <span className="notch notch-left"></span>
+            <div className="dashed-line"></div>
+            <span className="notch notch-right"></span>
+          </div>
 
-        <button
-          className="booking-btn"
-          onClick={() => navigate(-1)}
-          disabled={saving}
-        >
-          Back
-        </button>
+          {/* Grid Details */}
+          <div className="confirm-details-grid">
+            <div className="confirm-detail-item">
+              <div className="detail-icon">
+                <FiCalendar />
+              </div>
+              <div className="detail-text">
+                <span>Date</span>
+                <strong>{date || "Not selected"}</strong>
+              </div>
+            </div>
+
+            <div className="confirm-detail-item">
+              <div className="detail-icon">
+                <FiClock />
+              </div>
+              <div className="detail-text">
+                <span>Time</span>
+                <strong>{formatTime(slotStart)}</strong>
+              </div>
+            </div>
+
+            <div className="confirm-detail-item">
+              <div className="detail-icon">
+                <FiMapPin />
+              </div>
+              <div className="detail-text">
+                <span>Location</span>
+                <strong>{treatment?.location || "Not available"}</strong>
+              </div>
+            </div>
+
+            <div className="confirm-detail-item">
+              <div className="detail-icon">
+                <FiTag />
+              </div>
+              <div className="detail-text">
+                <span>Duration</span>
+                <strong>{treatment?.duration || 0} minutes</strong>
+              </div>
+            </div>
+          </div>
+
+          {/* Total Price Footer */}
+          <div className="confirm-price-box">
+            <span>Total Amount</span>
+            <div className="confirm-price-value">
+              {treatment?.price ?? 0} <small>OMR</small>
+            </div>
+          </div>
+
+          {error && <div className="confirm-error-msg">{error}</div>}
+
+          {/* Action Buttons */}
+          <div className="confirm-actions">
+            <button
+              className="confirm-btn-secondary"
+              onClick={() => navigate(-1)}
+              disabled={saving}
+            >
+              <FiArrowLeft />
+              <span>Back</span>
+            </button>
+
+            <button
+              className="confirm-btn-primary"
+              onClick={confirmBooking}
+              disabled={saving}
+            >
+              <FiCheckCircle />
+              <span>{saving ? "Confirming..." : "Confirm & Pay"}</span>
+            </button>
+          </div>
+        </div>
       </div>
     </CustomerLayout>
   );
