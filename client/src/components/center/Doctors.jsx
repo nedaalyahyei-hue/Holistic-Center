@@ -20,6 +20,8 @@ export default function Doctors() {
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState({ name: "", specialty: "", locationId: "" });
   const [errors, setErrors] = useState({}); // field -> translation key
+  const [search, setSearch] = useState("");
+  const [showSuggest, setShowSuggest] = useState(false);
 
   useEffect(() => {
     if (!user) {
@@ -144,9 +146,18 @@ export default function Doctors() {
     }
   };
 
+  // search: filter the list + suggestions while typing
+  const q = search.trim().toLowerCase();
+  const filteredDoctors = q
+    ? doctors.filter((d) => d.name.toLowerCase().includes(q))
+    : doctors;
+  const suggestions = q ? filteredDoctors.slice(0, 6) : [];
+
   // doctors grouped by branch; the doctors without a branch come first
   const knownIds = new Set(locations.map((l) => l._id));
-  const withoutBranch = doctors.filter((d) => !d.locationId || !knownIds.has(String(d.locationId)));
+  const withoutBranch = filteredDoctors.filter(
+    (d) => !d.locationId || !knownIds.has(String(d.locationId))
+  );
   const groups = [
     ...(withoutBranch.length > 0
       ? [{ id: "none", title: t("noBranch"), list: withoutBranch, warn: true }]
@@ -155,7 +166,7 @@ export default function Doctors() {
       .map((l) => ({
         id: l._id,
         title: l.name,
-        list: doctors.filter((d) => String(d.locationId || "") === l._id),
+        list: filteredDoctors.filter((d) => String(d.locationId || "") === l._id),
         warn: false,
       }))
       .filter((g) => g.list.length > 0),
@@ -293,9 +304,65 @@ export default function Doctors() {
       <div className="categories-box">
         <div className="box-header">{t("myDoctors")}</div>
 
+        {/* search box + suggestions */}
+        <div style={{ position: "relative", padding: "12px 15px" }}>
+          <input
+            type="text"
+            className="styled-input"
+            style={{ width: "100%", boxSizing: "border-box" }}
+            placeholder={t("searchDoctorPh")}
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setShowSuggest(true);
+            }}
+            onFocus={() => setShowSuggest(true)}
+            onBlur={() => setTimeout(() => setShowSuggest(false), 150)}
+          />
+
+          {showSuggest && suggestions.length > 0 && (
+            <div
+              style={{
+                position: "absolute",
+                top: "100%",
+                left: 15,
+                right: 15,
+                background: "#fff",
+                border: "1px solid #ccc",
+                borderRadius: "8px",
+                boxShadow: "0 4px 10px rgba(0,0,0,0.12)",
+                zIndex: 20,
+                maxHeight: 220,
+                overflowY: "auto",
+              }}
+            >
+              {suggestions.map((d) => (
+                <div
+                  key={d._id}
+                  onMouseDown={() => {
+                    setSearch(d.name);
+                    setShowSuggest(false);
+                  }}
+                  style={{ padding: "8px 12px", cursor: "pointer" }}
+                  onMouseEnter={(e) => (e.currentTarget.style.background = "#eef5ef")}
+                  onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+                >
+                  {d.name}
+                  {d.specialty ? (
+                    <span style={{ color: "#777", fontSize: 13 }}> — {d.specialty}</span>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
         {loading && <p style={{ padding: 15 }}>{t("loading")}</p>}
         {!loading && doctors.length === 0 && (
           <p style={{ padding: 15 }}>{t("noDoctors")}</p>
+        )}
+        {!loading && doctors.length > 0 && filteredDoctors.length === 0 && (
+          <p style={{ padding: 15 }}>{t("noSearchResults")}</p>
         )}
 
         {groups.map((g) => (
