@@ -2071,3 +2071,343 @@ box-shadow: 0 4px 12px rgba(0,0,0,0.15);
   background: #5d8a62;
   color: #fff;
 }
+
+/* ===== CREATIVE BOOKING CONFIRMATION PAGE ===== */
+
+.confirm-page-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 28px 20px 50px;
+}
+
+.confirm-header {
+  text-align: center;
+  margin-bottom: 22px;
+}
+
+.confirm-badge {
+  display: inline-block;
+  background: rgba(118, 163, 123, 0.2);
+  color: #2f6639;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  padding: 5px 14px;
+  border-radius: 999px;
+  margin-bottom: 8px;
+}
+
+.confirm-header h1 {
+  font-size: 28px;
+  color: #2f3b31;
+  margin: 0 0 6px;
+  font-weight: 800;
+}
+
+.confirm-subtitle {
+  font-size: 14px;
+  color: #556357;
+  margin: 0;
+}
+
+/* Main Ticket Card */
+.confirm-ticket-card {
+  width: 100%;
+  max-width: 540px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(10px);
+  border-radius: 22px;
+  box-shadow: 0 14px 35px rgba(47, 79, 54, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  padding: 26px 28px;
+  text-align: left;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Top Treatment Banner */
+.confirm-ticket-top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.confirm-treatment-icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #7aa27d, #4f7f55);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  flex-shrink: 0;
+  box-shadow: 0 6px 14px rgba(79, 127, 85, 0.28);
+}
+
+.confirm-label {
+  font-size: 12px;
+  color: #6c7a6e;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+}
+
+.confirm-treatment-name {
+  margin: 3px 0 0;
+  font-size: 22px;
+  font-weight: 800;
+  color: #233025;
+  text-transform: capitalize;
+}
+
+/* Ticket Tear Divider */
+.confirm-ticket-divider {
+  position: relative;
+  margin: 22px -28px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+}
+
+.confirm-ticket-divider .dashed-line {
+  width: 100%;
+  border-top: 2px dashed #d5e2d6;
+}
+
+.confirm-ticket-divider .notch {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #dfe7d6;
+  position: absolute;
+}
+
+.confirm-ticket-divider .notch-left {
+  left: -11px;
+}
+
+.confirm-ticket-divider .notch-right {
+  right: -11px;
+}
+
+/* 2x2 Info Grid */
+.confirm-details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.confirm-detail-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #f5faf6;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid #e3efe5;
+}
+
+.detail-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #e1f0e3;
+  color: #3f7347;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.detail-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.detail-text span {
+  font-size: 12px;
+  color: #6d7c6f;
+  margin-bottom: 2px;
+}
+
+.detail-text strong {
+  font-size: 14px;
+  color: #1f2b21;
+  font-weight: 700;
+}
+
+/* Price Highlight Box */
+.confirm-price-box {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: linear-gradient(135deg, #edf7ef, #e0efe3);
+  border: 1px solid #c6dfc9;
+  border-radius: 14px;
+  padding: 14px 18px;
+  margin-bottom: 18px;
+}
+
+.confirm-price-box > span {
+  font-size: 15px;
+  font-weight: 700;
+  color: #354737;
+}
+
+.confirm-price-value {
+  font-size: 24px;
+  font-weight: 800;
+  color: #2f6639;
+}
+
+.confirm-price-value small {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* Error Message */
+.confirm-error-msg {
+  background: #fdecea;
+  color: #b71c1c;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 14px;
+  text-align: center;
+}
+
+/* Buttons */
+.confirm-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.confirm-btn-primary,
+.confirm-btn-secondary {
+  height: 44px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.confirm-btn-secondary {
+  flex: 1;
+  background: transparent;
+  color: #3f4f41;
+  border: 1.5px solid #b8c9ba;
+}
+
+.confirm-btn-secondary:hover:not(:disabled) {
+  background: #eff5f0;
+  border-color: #7aa27d;
+}
+
+.confirm-btn-primary {
+  flex: 2;
+  background: #4f7f55;
+  color: #fff;
+  border: none;
+  box-shadow: 0 6px 16px rgba(79, 127, 85, 0.28);
+}
+
+.confirm-btn-primary:hover:not(:disabled) {
+  background: #3e6943;
+  transform: translateY(-1px);
+}
+
+.confirm-btn-primary:disabled,
+.confirm-btn-secondary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Responsive on small screens */
+@media (max-width: 520px) {
+  .confirm-details-grid {
+    grid-template-columns: 1fr;
+  }
+  .confirm-actions {
+    flex-direction: column-reverse;
+  }
+}
+
+/* ===== Dark Mode Support for Confirmation Page ===== */
+.customer-page.dark .confirm-badge {
+  background: rgba(155, 213, 166, 0.15);
+  color: #9bd5a6;
+}
+
+.customer-page.dark .confirm-header h1 {
+  color: #f4f4f4;
+}
+
+.customer-page.dark .confirm-subtitle {
+  color: #b8c4ba;
+}
+
+.customer-page.dark .confirm-ticket-card {
+  background: rgba(28, 34, 30, 0.95);
+  border-color: #465749;
+}
+
+.customer-page.dark .confirm-treatment-name {
+  color: #ffffff;
+}
+
+.customer-page.dark .confirm-ticket-divider .dashed-line {
+  border-top-color: #3e4d41;
+}
+
+.customer-page.dark .confirm-ticket-divider .notch {
+  background: #171d19;
+}
+
+.customer-page.dark .confirm-detail-item {
+  background: #232b25;
+  border-color: #364439;
+}
+
+.customer-page.dark .detail-icon {
+  background: #2f3f33;
+  color: #9bd5a6;
+}
+
+.customer-page.dark .detail-text span {
+  color: #a6b5a9;
+}
+
+.customer-page.dark .detail-text strong {
+  color: #f4f4f4;
+}
+
+.customer-page.dark .confirm-price-box {
+  background: #233026;
+  border-color: #3b5240;
+}
+
+.customer-page.dark .confirm-price-box > span,
+.customer-page.dark .confirm-price-value {
+  color: #9bd5a6;
+}
+
+.customer-page.dark .confirm-btn-secondary {
+  color: #e0e8e1;
+  border-color: #546657;
+}
+
+.customer-page.dark .confirm-btn-secondary:hover:not(:disabled) {
+  background: #28332a;
+}
