@@ -4,7 +4,6 @@ import { MdLocationOn } from "react-icons/md";
 import { IoIosArrowBack, IoIosArrowForward } from "react-icons/io";
 import CustomerLayout from "./CustomerLayout";
 import "./Customer.css";
-import F1 from "../../assets/F1.jpg";
 
 export default function TreatmentBooking() {
   const navigate = useNavigate();
@@ -155,7 +154,10 @@ export default function TreatmentBooking() {
         <h1>Treatment Booking</h1>
 
         <div className="booking-description-card">
-          <img src={F1} alt="Treatment" />
+          <img
+            src={treatment?.image || "/logo.png"}
+            alt={treatment?.name || "Treatment"}
+          />
           <p>{treatment?.description || "No description available."}</p>
         </div>
 
@@ -203,12 +205,12 @@ export default function TreatmentBooking() {
                       style={
                         slot.booked
                           ? {
-                              backgroundColor: "#e0e0e0",
-                              color: "#888",
-                              borderColor: "#ccc",
-                              cursor: "not-allowed",
-                              opacity: 0.7,
-                            }
+                            backgroundColor: "#e0e0e0",
+                            color: "#888",
+                            borderColor: "#ccc",
+                            cursor: "not-allowed",
+                            opacity: 0.7,
+                          }
                           : {}
                       }
                       title={slot.booked ? "Already booked" : "Available"}
