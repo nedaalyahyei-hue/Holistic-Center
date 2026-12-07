@@ -405,12 +405,6 @@ app.post("/login", async (req, res) => {
         });
       }
 
-      if (user.role === "center" && user.isBlocked === true) {
-        return res.send({
-          message: "Your account is blocked.",
-        });
-      }
-
       return res.send({
         message: "success",
         user: user,
@@ -1899,6 +1893,8 @@ app.get("/treatments/:id", async (req, res) => {
   try {
     const treatment = await TreatmentModel.findById(req.params.id);
     if (!treatment) return res.send({ message: "Treatment not found" });
+
+
     const center = await UserModel.findById(treatment.centerId)
       .select("username");
 
@@ -2105,6 +2101,18 @@ app.post("/bookings", async (req, res) => {
 
     // old behaviour (test data without a treatment)
     if (!treatmentId) {
+      const center = await UserModel.findById(req.body.centerId);
+
+      if (!center) {
+        return res.send({ message: "Center not found" });
+      }
+
+      if (center.isBlocked === true) {
+        return res.send({
+          message: "This center is temporarily unavailable for bookings. Please try again later.",
+        });
+      }
+
       const booking = new BookingModel(req.body);
       await booking.save();
       return res.send({ message: "success", booking });
@@ -2112,6 +2120,14 @@ app.post("/bookings", async (req, res) => {
 
     const treatment = await TreatmentModel.findById(treatmentId);
     if (!treatment) return res.send({ message: "Treatment not found" });
+    // Prevent new bookings for blocked centers
+    const blockedCenter = await UserModel.findById(treatment.centerId);
+
+    if (blockedCenter && blockedCenter.isBlocked === true) {
+      return res.send({
+        message: "This center is temporarily unavailable for bookings. Please try again later.",
+      });
+    }
 
     const slot = treatment.slots.find((s) => s.start === slotStart);
     if (!slot) return res.send({ message: "Invalid time slot" });

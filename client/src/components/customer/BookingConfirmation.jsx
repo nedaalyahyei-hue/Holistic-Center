@@ -28,16 +28,45 @@ export default function BookingConfirmation() {
     return `${String(displayHour).padStart(2, "0")}:${minutes || "00"} ${period}`;
   };
 
-  const confirmBooking = () => {
-    const user = JSON.parse(localStorage.getItem("user") || "null");
+  const confirmBooking = async () => {
+  const user = JSON.parse(localStorage.getItem("user") || "null");
 
-    if (!user?.email) {
-      setError("Please login first to book an appointment.");
+  if (!user?.email) {
+    setError("Please login first to book an appointment.");
+    return;
+  }
+
+  if (!treatmentId || !date || !slotStart) {
+    setError("Booking details are missing.");
+    return;
+  }
+
+  setError("");
+  setSaving(true);
+
+  try {
+    const centerId = treatment?.centerId?._id || treatment?.centerId;
+
+    if (!centerId) {
+      setError("Center details are missing.");
       return;
     }
 
-    if (!treatmentId || !date || !slotStart) {
-      setError("Booking details are missing.");
+    const response = await fetch(
+      `http://localhost:3002/center/${centerId}`
+    );
+
+    const data = await response.json();
+
+    if (!response.ok || data.message !== "success" || !data.center) {
+      setError("Unable to check center availability.");
+      return;
+    }
+
+    if (data.center.isBlocked === true) {
+      setError(
+        "This center is temporarily unavailable for bookings. Please try again later."
+      );
       return;
     }
 
@@ -49,7 +78,13 @@ export default function BookingConfirmation() {
         slotStart,
       },
     });
-  };
+
+  } catch (err) {
+    setError("Unable to check center availability. Please try again.");
+  } finally {
+    setSaving(false);
+  }
+};
   
   return (
     <CustomerLayout>
