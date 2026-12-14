@@ -2437,3 +2437,49 @@ box-shadow: 0 4px 12px rgba(0,0,0,0.15);
 .customer-page.dark .confirm-btn-secondary:hover:not(:disabled) {
   background: #28332a;
 }
+
+/* ===== RTL support: paste at the end of Customer.css ===== */
+.customer-page[dir="rtl"] .customer-sidebar {
+  border-right: 0;
+  border-left: 1px solid rgba(90, 130, 95, 0.15);
+}
+ 
+.customer-page[dir="rtl"] .cs-badge {
+  margin-left: 0;
+  margin-right: auto;
+}
+ 
+.customer-page[dir="rtl"] :is(.cs-logout, .center-card-customer, .treatment-card,
+  .reviews-section, .booking-description-card p, .booking-info-card,
+  .booking-date-card, .booking-time-slots, .payment-policy p,
+  .payment-treatment-card, .payment-right, .history-wrapper, .review-form-area,
+  .contact-row, .dashboard-record-box, .confirm-ticket-card) {
+  text-align: right;
+}
+ 
+.customer-page[dir="rtl"] :is(.center-card-customer button, .treatment-card button) {
+  right: auto;
+  left: 10px;
+}
+ 
+.customer-page[dir="rtl"] .history-wrapper h2 {
+  margin: 0 18px 5px 0;
+}
+ 
+.customer-page[dir="rtl"] .floating-back-btn {
+  left: auto;
+  right: 285px;
+}
+ 
+/* Mirror the arrows */
+.customer-page[dir="rtl"] :is(.floating-back-btn, .booking-month, .cs-logout,
+  .cs-modal-icon, .confirm-btn-secondary) svg {
+  transform: scaleX(-1);
+}
+ 
+/* Numbers stay left-to-right */
+.customer-page[dir="rtl"] :is(input[inputmode="numeric"], input[type="tel"],
+  .payment-small-inputs input) {
+  direction: ltr;
+  text-align: right;
+}
