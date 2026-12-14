@@ -13,12 +13,21 @@ import { FaUser } from "react-icons/fa";
 // Used to show message notifications
 import MessageNotification from "./MessageNotification";
 
+// Admin translations (Arabic / English)
+import { useLang } from "./adminLang";
+
 // Shared sidebar for all Admin pages
 // open: show or hide the sidebar
 // onDashboardClick: optional, runs when Dashboard is clicked (used by the Dashboard page)
 export default function AdminSidebar({ open, onDashboardClick }) {
   const navigate = useNavigate();
   const location = useLocation();
+
+  // Current language and translation function
+  const { t, isAr } = useLang();
+
+  // Point the logout arrow the other way in Arabic
+  const flip = { transform: isAr ? "scaleX(-1)" : "none" };
 
   // Control the logout confirmation window
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
@@ -62,7 +71,7 @@ export default function AdminSidebar({ open, onDashboardClick }) {
         <nav className="sidebar-content">
           <NavLink to="/admin/profile" className="sidebar-item">
             <FaUser className="sidebar-icon" />
-            <span className="sidebar-label">Profile</span>
+            <span className="sidebar-label">{t("profile")}</span>
           </NavLink>
 
           <NavLink
@@ -71,27 +80,27 @@ export default function AdminSidebar({ open, onDashboardClick }) {
             onClick={handleDashboardClick}
           >
             <MdDashboard className="sidebar-icon" />
-            <span className="sidebar-label">Dashboard</span>
+            <span className="sidebar-label">{t("dashboard")}</span>
           </NavLink>
 
           <NavLink to="/admin/management" className="sidebar-item">
             <MdAdminPanelSettings className="sidebar-icon" />
-            <span className="sidebar-label">Admin Management</span>
+            <span className="sidebar-label">{t("adminManagement")}</span>
           </NavLink>
 
           <NavLink to="/admin/register-center" className="sidebar-item">
             <MdAddBusiness className="sidebar-icon" />
-            <span className="sidebar-label">Register Center</span>
+            <span className="sidebar-label">{t("registerCenter")}</span>
           </NavLink>
 
           <NavLink to="/admin/treatments" className="sidebar-item">
             <MdCategory className="sidebar-icon" />
-            <span className="sidebar-label">Category Management</span>
+            <span className="sidebar-label">{t("categoryManagement")}</span>
           </NavLink>
 
           <NavLink to="/admin/messages" className="sidebar-item">
             <MdMarkUnreadChatAlt className="sidebar-icon" />
-            <span className="sidebar-label">Messages</span>
+            <span className="sidebar-label">{t("messages")}</span>
 
             {/* Show message notifications */}
             <span className="sidebar-badge-slot">
@@ -106,8 +115,8 @@ export default function AdminSidebar({ open, onDashboardClick }) {
           className="sidebar-logout"
           onClick={() => setShowLogoutConfirm(true)}
         >
-          <MdLogout className="sidebar-icon" />
-          <span>Logout</span>
+          <MdLogout className="sidebar-icon" style={flip} />
+          <span>{t("logout")}</span>
         </button>
       </div>
 
@@ -125,24 +134,24 @@ export default function AdminSidebar({ open, onDashboardClick }) {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="ad-modal-icon">
-              <MdLogout />
+              <MdLogout style={flip} />
             </div>
-            <h3 id="ad-logout-title">Log out?</h3>
-            <p>Are you sure you want to log out of your account?</p>
+            <h3 id="ad-logout-title">{t("logoutTitle")}</h3>
+            <p>{t("logoutText")}</p>
             <div className="ad-modal-actions">
               <button
                 type="button"
                 className="ad-btn-cancel"
                 onClick={() => setShowLogoutConfirm(false)}
               >
-                Cancel
+                {t("cancel")}
               </button>
               <button
                 type="button"
                 className="ad-btn-confirm"
                 onClick={confirmLogout}
               >
-                Yes, log out
+                {t("logoutYes")}
               </button>
             </div>
           </div>

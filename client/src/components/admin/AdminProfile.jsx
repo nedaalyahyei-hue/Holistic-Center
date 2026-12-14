@@ -14,10 +14,16 @@ import AdminSidebar from "./AdminSidebar";
 // Import Admin profile icon
 import { FaRegUserCircle } from "react-icons/fa";
 
+// Admin translations (Arabic / English)
+import { useLang } from "./adminLang";
+
 export default function AdminProfile() {
 
     // Used to navigate between pages
     const navigate = useNavigate();
+
+    // Current language and translation functions
+    const { t, ts, toggleLang, isAr } = useLang();
 
     // Control opening and closing the sidebar
     const [open, setOpen] = useState(true);
@@ -51,25 +57,25 @@ export default function AdminProfile() {
 
         // Check if the logged-in user is Admin
         if (!adminId || savedUser?.role !== "admin") {
-            alert("Please login as Admin");
+            alert(t("loginAsAdmin"));
             return;
         }
 
         // Check if all password fields are filled
         if (!currentPassword || !newPassword || !confirmPassword) {
-            alert("All password fields are required");
+            alert(t("passwordsRequired"));
             return;
         }
 
         // Check if the new passwords match
         if (newPassword !== confirmPassword) {
-            alert("New passwords do not match");
+            alert(t("passwordsMismatch"));
             return;
         }
 
         // Check if the new password has at least 8 characters
         if (newPassword.length < 8) {
-            alert("New password must be at least 8 characters");
+            alert(t("passwordTooShort"));
             return;
         }
 
@@ -103,12 +109,12 @@ export default function AdminProfile() {
 
             // Check if updating the password failed
             if (!response.ok || data.message !== "success") {
-                alert(data.message || "Failed to update password");
+                alert(data.message ? ts(data.message) : t("passwordUpdateFailed"));
                 return;
             }
 
             // Show success message
-            alert("Password updated successfully!");
+            alert(t("passwordUpdated"));
 
             // Clear all password fields
             setCurrentPassword("");
@@ -118,7 +124,7 @@ export default function AdminProfile() {
         } catch (error) {
 
             // Show an error if the request fails
-            alert("Failed to update password");
+            alert(t("passwordUpdateFailed"));
 
         } finally {
 
@@ -129,7 +135,7 @@ export default function AdminProfile() {
 
     // Display the Admin Profile page
     return (
-        <div className={`admin-page ${darkMode ? "dark" : ""}`}>
+        <div className={`admin-page ${darkMode ? "dark" : ""}`} dir={isAr ? "rtl" : "ltr"}>
             <div className="overlay">
 
                 {/* Top navigation bar */}
@@ -147,7 +153,7 @@ export default function AdminProfile() {
                         <button
                             className="icon-btn"
                             onClick={() => navigate("/admin/profile")}
-                            title="Admin Profile"
+                            title={t("adminProfile")}
                             style={{ fontSize: "38px" }}
                         >
                             <FaRegUserCircle />
@@ -162,7 +168,7 @@ export default function AdminProfile() {
                             className="nav-item"
                             onClick={() => navigate("/admin/dashboard")}
                         >
-                            Dashboard
+                            {t("dashboard")}
                         </span>
 
                         {/* Go to Admin Management */}
@@ -170,7 +176,7 @@ export default function AdminProfile() {
                             className="nav-item"
                             onClick={() => navigate("/admin/management")}
                         >
-                            Admin Management
+                            {t("adminManagement")}
                         </span>
                     </div>
 
@@ -201,8 +207,8 @@ export default function AdminProfile() {
                             {darkMode ? <FaSun color="#f1c40f" /> : <FaMoon />}
                         </button>
 
-                        {/* Language icon */}
-                        <button className="icon-btn">
+                        {/* Switch between Arabic and English */}
+                        <button className="icon-btn" onClick={toggleLang} title={t("language")}>
                             <MdLanguage />
                         </button>
                     </div>
@@ -221,7 +227,7 @@ export default function AdminProfile() {
                         <img src="/logo.png" alt="HCS" className="logo" />
 
                         {/* Page title */}
-                        <h2 className="title">Admin Profile</h2>
+                        <h2 className="title">{t("adminProfile")}</h2>
 
                         {/* Admin Profile form */}
                         <div className="management-card">
@@ -233,6 +239,7 @@ export default function AdminProfile() {
                                 <input
                                     type="text"
                                     className="input"
+                                    dir="auto"
                                     value={savedUser?.username || ""}
                                     readOnly
                                     style={{
@@ -245,16 +252,16 @@ export default function AdminProfile() {
                                 <input
                                     type="password"
                                     className="input"
-                                    placeholder="Current Password"
+                                    placeholder={t("currentPassword")}
                                     value={currentPassword}
                                     onChange={(e) => setCurrentPassword(e.target.value)}
                                     required
-                                /> 
+                                />
                                 {/* Input for new password */}
                                 <input
                                     type="password"
                                     className="input"
-                                    placeholder="New Password"
+                                    placeholder={t("newPassword")}
                                     value={newPassword}
                                     onChange={(e) => setNewPassword(e.target.value)}
                                     required
@@ -264,7 +271,7 @@ export default function AdminProfile() {
                                 <input
                                     type="password"
                                     className="input"
-                                    placeholder="Confirm New Password"
+                                    placeholder={t("confirmPassword")}
                                     value={confirmPassword}
                                     onChange={(e) => setConfirmPassword(e.target.value)}
                                     required
@@ -279,7 +286,7 @@ export default function AdminProfile() {
                                 >
 
                                     {/* Show Updating while loading */}
-                                    {loading ? "Updating..." : "Update Password"}
+                                    {loading ? t("updating") : t("updatePassword")}
                                 </button>
 
                             </form>

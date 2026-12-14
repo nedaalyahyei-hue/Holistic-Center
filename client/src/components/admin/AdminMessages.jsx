@@ -11,10 +11,16 @@ import { useNavigate } from "react-router-dom";
 // Shared sidebar for all Admin pages
 import AdminSidebar from "./AdminSidebar";
 
+// Admin translations (Arabic / English)
+import { useLang } from "./adminLang";
+
 export default function AdminMessages() {
 
   // Used to navigate between pages
   const navigate = useNavigate();
+
+  // Current language and translation functions
+  const { t, toggleLang, isAr } = useLang();
 
   // Control opening and closing the sidebar
   const [open, setOpen] = useState(true);
@@ -50,7 +56,7 @@ export default function AdminMessages() {
             // Create a conversation for each customer
             if (!chats[id]) {
               chats[id] = {
-                name: msg.customerName || "Customer",
+                name: msg.customerName || "",
                 messages: [],
               };
             }
@@ -93,7 +99,7 @@ export default function AdminMessages() {
         // Send customer information and Admin reply
         body: JSON.stringify({
           customerId: selectedUserId,
-          customerName: chatData[selectedUserId].name,
+          customerName: chatData[selectedUserId].name || "Customer",
           sender: "admin",
           text: replyText.trim(),
         }),
@@ -104,7 +110,7 @@ export default function AdminMessages() {
 
       // Check if sending the message failed
       if (!response.ok || result.message !== "success") {
-        alert("Failed to send message");
+        alert(t("sendFailed"));
         return;
       }
 
@@ -127,7 +133,7 @@ export default function AdminMessages() {
 
       // Show an error if the server cannot be reached
       console.error(error);
-      alert("Cannot connect to server");
+      alert(t("cannotConnect"));
     }
   };
 
@@ -136,7 +142,7 @@ export default function AdminMessages() {
 
   // Display the Admin Messages page
   return (
-    <div className={`admin-page ${darkMode ? "dark" : ""}`}>
+    <div className={`admin-page ${darkMode ? "dark" : ""}`} dir={isAr ? "rtl" : "ltr"}>
       <div className="overlay">
 
         {/* Top navigation bar */}
@@ -157,7 +163,7 @@ export default function AdminMessages() {
             <button
               className="icon-btn"
               onClick={() => navigate("/admin/profile")}
-              title="Admin Profile"
+              title={t("adminProfile")}
               style={{ fontSize: "38px" }}
             >
               <FaRegUserCircle />
@@ -172,7 +178,7 @@ export default function AdminMessages() {
               className="nav-item"
               onClick={() => navigate("/admin/dashboard")}
             >
-              Dashboard
+              {t("dashboard")}
             </span>
 
             {/* Go to Admin Management */}
@@ -180,7 +186,7 @@ export default function AdminMessages() {
               className="nav-item"
               onClick={() => navigate("/admin/management")}
             >
-              Admin Management
+              {t("adminManagement")}
             </span>
           </div>
 
@@ -198,8 +204,10 @@ export default function AdminMessages() {
               {darkMode ? <FaSun color="#f1c40f" /> : <FaMoon />}
             </button>
 
-            {/* Language icon */}
-            <button className="icon-btn"><MdLanguage /></button>
+            {/* Switch between Arabic and English */}
+            <button className="icon-btn" onClick={toggleLang} title={t("language")}>
+              <MdLanguage />
+            </button>
           </div>
         </div>
 
@@ -213,7 +221,7 @@ export default function AdminMessages() {
           <div className="content-wrapper">
 
             {/* Page title */}
-            <h2 className="title">User Messages</h2>
+            <h2 className="title">{t("userMessages")}</h2>
 
             {/* Main chat area and users list */}
             <div className="dashboard-record-box" style={{ maxWidth: '1000px', display: 'flex', gap: '20px', height: '60vh' }}>
@@ -226,10 +234,12 @@ export default function AdminMessages() {
                   <>
 
                     {/* Display messages of the selected customer */}
-                    <div style={{ flex: 1, overflowY: 'auto', paddingRight: '10px' }}>
+                    <div style={{ flex: 1, overflowY: 'auto', paddingInlineEnd: '10px' }}>
 
                       {/* Show selected customer name */}
-                      <h3 style={{ borderBottom: '1px solid #eee', paddingBottom: '10px', marginBottom: '15px' }}>Chat with {selectedUser.name}</h3>
+                      <h3 style={{ borderBottom: '1px solid #eee', paddingBottom: '10px', marginBottom: '15px' }}>
+                        {t("chatWith", { name: selectedUser.name || t("customer") })}
+                      </h3>
 
                       {/* Display all messages in the conversation */}
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -238,10 +248,11 @@ export default function AdminMessages() {
                         {selectedUser.messages.map((m, index) => (
                           <div
                             key={index}
+                            dir="auto"
                             style={{
 
-                              // Admin messages appear on the right
-                              // Customer messages appear on the left
+                              // Admin messages appear at the end side
+                              // Customer messages appear at the start side
                               alignSelf: m.sender === "admin" ? 'flex-end' : 'flex-start',
 
                               // Use different colors for Admin and customer
@@ -268,7 +279,7 @@ export default function AdminMessages() {
                       <input
                         type="text"
                         className="input"
-                        placeholder="Type your reply..."
+                        placeholder={t("typeReply")}
                         value={replyText}
 
                         // Update reply text when Admin types
@@ -279,8 +290,14 @@ export default function AdminMessages() {
                       />
 
                       {/* Send message button */}
-                      <button className="remove-btn" style={{ background: '#76a37b', width: '60px' }} onClick={handleSend}>
-                        <FaPaperPlane />
+                      <button
+                        className="remove-btn"
+                        style={{ background: '#76a37b', width: '60px' }}
+                        onClick={handleSend}
+                        title={t("send")}
+                      >
+                        {/* Mirror the arrow in Arabic */}
+                        <FaPaperPlane style={{ transform: isAr ? "scaleX(-1)" : "none" }} />
                       </button>
                     </div>
                   </>
@@ -288,7 +305,7 @@ export default function AdminMessages() {
 
                   // Show this message when no customer is selected
                   <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', color: '#999' }}>
-                    Select a user to start chatting
+                    {t("selectUser")}
                   </div>
                 )}
               </div>
@@ -297,7 +314,7 @@ export default function AdminMessages() {
               <div className="dashboard-record-card" style={{ flex: 1, overflowY: 'auto' }}>
 
                 {/* Users list title */}
-                <h3 style={{ marginBottom: '15px' }}>Users List</h3>
+                <h3 style={{ marginBottom: '15px' }}>{t("usersList")}</h3>
 
                 {/* Display all customers with conversations */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -357,7 +374,7 @@ export default function AdminMessages() {
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
 
                         {/* Display customer name */}
-                        <strong>{chatData[id].name}</strong>
+                        <strong><bdi>{chatData[id].name || t("customer")}</bdi></strong>
 
                         {/* Show notification if customer has unread messages */}
                         {chatData[id].messages.filter(
@@ -389,7 +406,7 @@ export default function AdminMessages() {
                       </div>
 
                       {/* Show the first 20 characters of the last message */}
-                      <p style={{ fontSize: '12px', margin: '5px 0 0', opacity: 0.8 }}>
+                      <p dir="auto" style={{ fontSize: '12px', margin: '5px 0 0', opacity: 0.8 }}>
                         {chatData[id].messages[chatData[id].messages.length - 1].text.substring(0, 20)}...
                       </p>
                     </div>

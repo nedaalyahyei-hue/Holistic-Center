@@ -14,10 +14,16 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGri
 // Shared sidebar for all Admin pages
 import AdminSidebar from "./AdminSidebar";
 
+// Admin translations (Arabic / English)
+import { useLang } from "./adminLang";
+
 export default function AdminDashboard() {
 
   // Used to navigate between pages
   const navigate = useNavigate();
+
+  // Current language and translation function
+  const { t, toggleLang, isAr } = useLang();
 
   // Control opening and closing the sidebar
   const [open, setOpen] = useState(true);
@@ -278,7 +284,7 @@ export default function AdminDashboard() {
 
   // Display the Admin Dashboard page
   return (
-    <div className={`admin-page ${darkMode ? "dark" : ""}`}>
+    <div className={`admin-page ${darkMode ? "dark" : ""}`} dir={isAr ? "rtl" : "ltr"}>
       <div className="overlay">
 
         {/* Top navigation bar */}
@@ -296,7 +302,7 @@ export default function AdminDashboard() {
             <button
               className="icon-btn"
               onClick={() => navigate("/admin/profile")}
-              title="Admin Profile"
+              title={t("adminProfile")}
               style={{ fontSize: "38px" }}
             >
               <FaRegUserCircle />
@@ -317,12 +323,12 @@ export default function AdminDashboard() {
                 });
               }}
             >
-              Dashboard
+              {t("dashboard")}
             </span>
 
             {/* Go to Admin Management */}
             <span className="nav-item" onClick={() => navigate("/admin/management")}>
-              Admin Management
+              {t("adminManagement")}
             </span>
           </div>
 
@@ -339,8 +345,8 @@ export default function AdminDashboard() {
               {darkMode ? <FaSun color="#f1c40f" /> : <FaMoon />}
             </button>
 
-            {/* Language icon */}
-            <button className="icon-btn">
+            {/* Switch between Arabic and English */}
+            <button className="icon-btn" onClick={toggleLang} title={t("language")}>
               <MdLanguage />
             </button>
           </div>
@@ -356,7 +362,7 @@ export default function AdminDashboard() {
           <div className="content-wrapper">
 
             {/* Page title */}
-            <h2 className="title">Admin Dashboard</h2>
+            <h2 className="title">{t("adminDashboard")}</h2>
 
             {/* Dashboard statistics cards */}
             <div className="cards-container">
@@ -367,7 +373,7 @@ export default function AdminDashboard() {
                 onClick={() => setActiveCard(activeCard === "centers" ? "" : "centers")}
               >
                 <FaHome className="card-icon" />
-                <p>Total Registered Centers</p>
+                <p>{t("totalCenters")}</p>
 
                 {/* Display total number of centers */}
                 <h3>{centers.length}</h3>
@@ -379,7 +385,7 @@ export default function AdminDashboard() {
                 onClick={() => setActiveCard(activeCard === "users" ? "" : "users")}
               >
                 <FaUsers className="card-icon" />
-                <p>Total Registered Users</p>
+                <p>{t("totalUsers")}</p>
 
                 {/* Display total number of customers */}
                 <h3>{totalCustomers}</h3>
@@ -391,7 +397,7 @@ export default function AdminDashboard() {
                 onClick={() => setActiveCard(activeCard === "bookings" ? "" : "bookings")}
               >
                 <FaPlus className="card-icon" />
-                <p>Total Booking Per Center</p>
+                <p>{t("totalBookingPerCenter")}</p>
 
                 {/* Calculate total bookings for selected month and year */}
                 <h3>
@@ -413,13 +419,13 @@ export default function AdminDashboard() {
                     marginBottom: '20px'
                   }}
                 >
-                  <h2>Centers Summary</h2>
+                  <h2>{t("centersSummary")}</h2>
 
 
                   <input
                     type="text"
                     className="input"
-                    placeholder="Search centers..."
+                    placeholder={t("searchCenters")}
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     style={{ width: "220px", padding: "5px 10px" }}
@@ -431,8 +437,8 @@ export default function AdminDashboard() {
                     value={sortOrder}
                     onChange={(e) => setSortOrder(e.target.value)}
                   >
-                    <option value="newest">Sort by Newest</option>
-                    <option value="oldest">Sort by Oldest</option>
+                    <option value="newest">{t("sortNewest")}</option>
+                    <option value="oldest">{t("sortOldest")}</option>
                   </select>
                 </div>
 
@@ -440,7 +446,7 @@ export default function AdminDashboard() {
                 <div className="records-grid">
                   {filteredCenters.length === 0 && (
                     <p style={{ textAlign: "center", fontWeight: "bold" }}>
-                      No centers found
+                      {t("noCentersFound")}
                     </p>
                   )}
 
@@ -458,10 +464,10 @@ export default function AdminDashboard() {
                         })
                       }
                     >
-                      <p><strong>Center Name:</strong> {center.name}</p>
-                      <p><strong>Email:</strong> {center.email}</p>
-                      <p><strong>Phone:</strong> {center.phone}</p>
-                      <p><strong>Registration Date:</strong> {center.date}</p>
+                      <p><strong>{t("centerNameC")}</strong> <bdi>{center.name}</bdi></p>
+                      <p><strong>{t("emailC")}</strong> <bdi dir="ltr">{center.email}</bdi></p>
+                      <p><strong>{t("phoneC")}</strong> <bdi dir="ltr">{center.phone}</bdi></p>
+                      <p><strong>{t("registrationDateC")}</strong> <bdi dir="ltr">{center.date}</bdi></p>
                     </div>
                   ))}
                 </div>
@@ -489,7 +495,7 @@ export default function AdminDashboard() {
                     textAlign: "center",
                   }}
                 >
-                  Monthly Registered Users
+                  {t("monthlyUsers")}
                 </h2>
 
                 {/* Month and year filters */}
@@ -509,9 +515,7 @@ export default function AdminDashboard() {
                   >
                     {Array.from({ length: 12 }, (_, i) => (
                       <option key={i + 1} value={i + 1}>
-                        {new Date(2026, i, 1).toLocaleString("en-US", {
-                          month: "long",
-                        })}
+                        {t(`m${i + 1}`)}
                       </option>
                     ))}
                   </select>
@@ -529,8 +533,8 @@ export default function AdminDashboard() {
                   </select>
                 </div>
 
-                {/* Users bar chart */}
-                <div style={{ width: "100%", height: 350 }}>
+                {/* Users bar chart (kept ltr so SVG labels are placed correctly) */}
+                <div dir="ltr" style={{ width: "100%", height: 350 }}>
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart
 
@@ -545,10 +549,10 @@ export default function AdminDashboard() {
                       <CartesianGrid strokeDasharray="3 3" />
 
                       {/* Show month on X axis */}
-                      <XAxis dataKey="month" />
+                      <XAxis dataKey="month" reversed={isAr} />
 
                       {/* Show total users on Y axis */}
-                      <YAxis allowDecimals={false} />
+                      <YAxis allowDecimals={false} orientation={isAr ? "right" : "left"} />
 
                       {/* Show details when hovering */}
                       <Tooltip />
@@ -556,7 +560,7 @@ export default function AdminDashboard() {
                       {/* Display registered users as bars */}
                       <Bar
                         dataKey="total"
-                        name="Registered Users"
+                        name={t("registeredUsers")}
                         fill="#76a37b"
                         radius={[8, 8, 0, 0]}
                       />
@@ -580,7 +584,7 @@ export default function AdminDashboard() {
 
                 {/* Bookings chart title */}
                 <h2 style={{ textAlign: "center", color: "#34483D" }}>
-                  Total Booking Per Center
+                  {t("totalBookingPerCenter")}
                 </h2>
 
                 {/* Month and year filters */}
@@ -600,9 +604,7 @@ export default function AdminDashboard() {
                   >
                     {Array.from({ length: 12 }, (_, i) => (
                       <option key={i + 1} value={i + 1}>
-                        {new Date(2026, i, 1).toLocaleString("en-US", {
-                          month: "long"
-                        })}
+                        {t(`m${i + 1}`)}
                       </option>
                     ))}
                   </select>
@@ -621,11 +623,11 @@ export default function AdminDashboard() {
                 </div>
 
                 {/* Bookings bar chart */}
-                <div style={{ width: "100%", height: 400 }}>
+                <div dir="ltr" style={{ width: "100%", height: 400 }}>
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart
                       data={monthlyBookings}
-                      margin={{ top: 20, right: 20, left: 25, bottom: 50 }}
+                      margin={{ top: 20, right: 25, left: 25, bottom: 50 }}
                     >
 
                       {/* Chart grid */}
@@ -634,6 +636,7 @@ export default function AdminDashboard() {
                       {/* Display center names on X axis */}
                       <XAxis
                         dataKey="centerName"
+                        reversed={isAr}
                         angle={-35}
                         textAnchor="end"
                         interval={0}
@@ -642,7 +645,7 @@ export default function AdminDashboard() {
                       />
 
                       {/* Display total bookings on Y axis */}
-                      <YAxis allowDecimals={false} />
+                      <YAxis allowDecimals={false} orientation={isAr ? "right" : "left"} />
 
                       {/* Show booking details when hovering */}
                       <Tooltip />
@@ -650,7 +653,7 @@ export default function AdminDashboard() {
                       {/* Display total bookings for each center */}
                       <Bar
                         dataKey="total"
-                        name="Total Bookings"
+                        name={t("totalBookings")}
                         fill="#79A99D"
                         radius={[8, 8, 0, 0]}
                       />

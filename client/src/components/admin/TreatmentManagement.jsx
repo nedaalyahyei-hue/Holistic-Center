@@ -13,10 +13,16 @@ import AdminSidebar from "./AdminSidebar";
 // Import page styling
 import "./Admin.css";
 
+// Admin translations (Arabic / English)
+import { useLang } from "./adminLang";
+
 export default function TreatmentManagement() {
 
   // Used to navigate between pages
   const navigate = useNavigate();
+
+  // Current language and translation functions
+  const { t, ts, toggleLang, isAr } = useLang();
 
   // Control opening and closing the sidebar
   const [open, setOpen] = useState(true);
@@ -41,7 +47,7 @@ export default function TreatmentManagement() {
 
     // Check if the treatment name is empty
     if (!name.trim()) {
-      alert("Please enter treatment name");
+      alert(t("treatmentNameRequired"));
       return;
     }
 
@@ -77,13 +83,13 @@ export default function TreatmentManagement() {
       } else {
 
         // Show an error message if adding failed
-        alert(data.message);
+        alert(ts(data.message));
       }
 
     } catch (error) {
 
       // Show an error if the request fails
-      alert("Failed to add treatment");
+      alert(t("addTreatmentFailed"));
     }
   };
 
@@ -112,7 +118,7 @@ export default function TreatmentManagement() {
       })
 
       // Show an error if treatments cannot be loaded
-      .catch(() => setError("Failed to load treatments"));
+      .catch(() => setError("loadTreatmentsFailed"));
 
   }, []);
 
@@ -121,7 +127,7 @@ export default function TreatmentManagement() {
 
     // Check if the treatment name is empty
     if (!name.trim()) {
-      alert("Please enter treatment name");
+      alert(t("treatmentNameRequired"));
       return;
     }
 
@@ -150,7 +156,7 @@ export default function TreatmentManagement() {
         // Update the selected treatment and sort the list by name
         setTreatments((prev) =>
           prev
-            .map((t) => (t._id === editingId ? data.treatment : t))
+            .map((item) => (item._id === editingId ? data.treatment : item))
             .sort((a, b) => a.name.localeCompare(b.name))
         );
 
@@ -163,19 +169,19 @@ export default function TreatmentManagement() {
       } else {
 
         // Show an error if updating failed
-        alert(data.message);
+        alert(ts(data.message));
       }
 
     } catch (error) {
 
       // Show an error if the request fails
-      alert("Failed to update treatment");
+      alert(t("updateTreatmentFailed"));
     }
   };
 
   // Display the Category Management page
   return (
-    <div className={`admin-page ${darkMode ? "dark" : ""}`}>
+    <div className={`admin-page ${darkMode ? "dark" : ""}`} dir={isAr ? "rtl" : "ltr"}>
       <div className="overlay">
 
         {/* Top navigation bar */}
@@ -196,7 +202,7 @@ export default function TreatmentManagement() {
             <button
               className="icon-btn"
               onClick={() => navigate("/admin/profile")}
-              title="Admin Profile"
+              title={t("adminProfile")}
               style={{ fontSize: "38px" }}
             >
               <FaRegUserCircle />
@@ -211,7 +217,7 @@ export default function TreatmentManagement() {
               className="nav-item"
               onClick={() => navigate("/admin/dashboard")}
             >
-              Dashboard
+              {t("dashboard")}
             </span>
 
             {/* Go to Admin Management */}
@@ -219,7 +225,7 @@ export default function TreatmentManagement() {
               className="nav-item"
               onClick={() => navigate("/admin/management")}
             >
-              Admin Management
+              {t("adminManagement")}
             </span>
           </div>
 
@@ -242,8 +248,8 @@ export default function TreatmentManagement() {
               {darkMode ? <FaSun color="#f1c40f" /> : <FaMoon />}
             </button>
 
-            {/* Language icon */}
-            <button className="icon-btn">
+            {/* Switch between Arabic and English */}
+            <button className="icon-btn" onClick={toggleLang} title={t("language")}>
               <MdLanguage />
             </button>
           </div>
@@ -259,7 +265,7 @@ export default function TreatmentManagement() {
           <div className="content-wrapper">
 
             {/* Page title */}
-            <h2 className="title">Category Management</h2>
+            <h2 className="title">{t("categoryManagement")}</h2>
 
             {/* Treatment Management card */}
             <div className="management-card">
@@ -268,7 +274,7 @@ export default function TreatmentManagement() {
               <input
                 className="input"
                 type="text"
-                placeholder="Enter treatment name"
+                placeholder={t("enterTreatmentName")}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
@@ -280,22 +286,24 @@ export default function TreatmentManagement() {
                 style={{ background: "#76a37b" }}
               >
                 {/* Change button text based on editing mode */}
-                {editingId ? "Save Changes" : "Add Treatment"}
+                {editingId ? t("saveChanges") : t("addTreatment")}
               </button>
 
               {/* Treatment List title */}
               <h3 style={{ margin: 0, color: darkMode ? "#fff" : "#3b3f2e" }}>
-                Treatment Category List
+                {t("categoryList")}
               </h3>
 
               {/* Show error message if there is an error */}
               {error && (
-                <p style={{ color: "#c0392b" }}>{error}</p>
+                <p style={{ color: "#c0392b" }}>
+                  {error === "loadTreatmentsFailed" ? t(error) : ts(error)}
+                </p>
               )}
 
               {/* Show message if no treatments are available */}
               {treatments.length === 0 && !error ? (
-                <p>No treatments added yet.</p>
+                <p>{t("noTreatments")}</p>
               ) : (
 
                 // Display the treatment list
@@ -320,7 +328,7 @@ export default function TreatmentManagement() {
                       >
 
                         {/* Display treatment name */}
-                        <span>{treatment.name}</span>
+                        <bdi>{treatment.name}</bdi>
 
                         {/* Edit the selected treatment */}
                         <button
@@ -341,7 +349,7 @@ export default function TreatmentManagement() {
                             cursor: "pointer",
                           }}
                         >
-                          Edit
+                          {t("edit")}
                         </button>
                       </div>
                     </div>

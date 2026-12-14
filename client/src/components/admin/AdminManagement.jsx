@@ -11,10 +11,16 @@ import { useNavigate } from "react-router-dom";
 // Shared sidebar for all Admin pages
 import AdminSidebar from "./AdminSidebar";
 
+// Admin translations (Arabic / English)
+import { useLang } from "./adminLang";
+
 export default function AdminManagement() {
 
   // Used to navigate between pages
   const navigate = useNavigate();
+
+  // Current language and translation functions
+  const { t, ts, toggleLang, isAr } = useLang();
 
   // Control opening and closing the sidebar
   const [open, setOpen] = useState(true);
@@ -72,7 +78,7 @@ export default function AdminManagement() {
 
     // Check if the center name is empty
     if (!newCenterName.trim()) {
-      alert("Please enter center name");
+      alert(t("enterCenterName"));
       return;
     }
 
@@ -101,7 +107,7 @@ export default function AdminManagement() {
 
       // Check if the update failed
       if (!response.ok) {
-        alert(result.message || "Update failed");
+        alert(result.message ? ts(result.message) : t("updateFailed"));
         return;
       }
 
@@ -121,24 +127,23 @@ export default function AdminManagement() {
       setNewCenterName("");
 
       // Show success message
-      alert("Center name updated successfully!");
+      alert(t("nameUpdated"));
 
     } catch (error) {
 
       // Show an error if the server cannot be reached
-      alert("Cannot connect to server");
+      alert(t("cannotConnect"));
     }
   };
 
   // Block or unblock a center
   const handleBlockCenter = async (center) => {
 
-    // Decide whether to block or unblock the center
-    const action = center.isBlocked ? "unblock" : "block";
-
     // Ask the Admin to confirm the action
     const confirmed = window.confirm(
-      `Are you sure you want to ${action} ${center.centerName}?`
+      t(center.isBlocked ? "confirmUnblock" : "confirmBlock", {
+        name: center.centerName,
+      })
     );
 
     // Stop if the Admin cancels
@@ -159,7 +164,7 @@ export default function AdminManagement() {
 
       // Check if the request failed
       if (!response.ok || result.message !== "success") {
-        alert(result.message || "Failed to update center status");
+        alert(result.message ? ts(result.message) : t("statusFailed"));
         return;
       }
 
@@ -173,22 +178,18 @@ export default function AdminManagement() {
       );
 
       // Show a success message
-      alert(
-        result.isBlocked
-          ? "Center blocked successfully!"
-          : "Center unblocked successfully!"
-      );
+      alert(t(result.isBlocked ? "centerBlocked" : "centerUnblocked"));
 
     } catch (error) {
 
       // Show an error if the server cannot be reached
-      alert("Cannot connect to server");
+      alert(t("cannotConnect"));
     }
   };
 
   // Display the Admin Management page
   return (
-    <div className={`admin-page ${darkMode ? "dark" : ""}`}>
+    <div className={`admin-page ${darkMode ? "dark" : ""}`} dir={isAr ? "rtl" : "ltr"}>
       <div className="overlay">
 
         {/* Top navigation bar */}
@@ -206,7 +207,7 @@ export default function AdminManagement() {
             <button
               className="icon-btn"
               onClick={() => navigate("/admin/profile")}
-              title="Admin Profile"
+              title={t("adminProfile")}
               style={{ fontSize: "38px" }}
             >
               <FaRegUserCircle />
@@ -218,12 +219,12 @@ export default function AdminManagement() {
 
             {/* Go to Dashboard */}
             <span className="nav-item" onClick={() => navigate("/admin/dashboard")}>
-              Dashboard
+              {t("dashboard")}
             </span>
 
             {/* Current page */}
             <span className="nav-item active">
-              Admin Management
+              {t("adminManagement")}
             </span>
           </div>
 
@@ -235,8 +236,10 @@ export default function AdminManagement() {
               {darkMode ? <FaSun color="#f1c40f" /> : <FaMoon />}
             </button>
 
-            {/* Language icon */}
-            <button className="icon-btn"><MdLanguage /></button>
+            {/* Switch between Arabic and English */}
+            <button className="icon-btn" onClick={toggleLang} title={t("language")}>
+              <MdLanguage />
+            </button>
           </div>
         </div>
 
@@ -253,7 +256,7 @@ export default function AdminManagement() {
             <img src="/logo.png" alt="logo" className="logo" />
 
             {/* Page title */}
-            <h2 className="title">Admin Management</h2>
+            <h2 className="title">{t("adminManagement")}</h2>
 
             {/* Centers Management card */}
             <div
@@ -269,7 +272,7 @@ export default function AdminManagement() {
 
               {/* Centers Management title */}
               <h2 style={{ color: "#34483D", marginBottom: "25px" }}>
-                Centers Management
+                {t("centersManagement")}
               </h2>
 
               {/* Table to display registered centers */}
@@ -278,11 +281,11 @@ export default function AdminManagement() {
                 {/* Table headings */}
                 <thead>
                   <tr>
-                    <th style={{ padding: "15px", textAlign: "left" }}>
-                      Center Name
+                    <th style={{ padding: "15px", textAlign: "start" }}>
+                      {t("centerName")}
                     </th>
                     <th style={{ padding: "15px", textAlign: "center" }}>
-                      Actions
+                      {t("actions")}
                     </th>
                   </tr>
                 </thead>
@@ -301,6 +304,7 @@ export default function AdminManagement() {
                         {editingCenterId === center._id ? (
                           <input
                             type="text"
+                            dir="auto"
                             value={newCenterName}
                             onChange={(e) => setNewCenterName(e.target.value)}
                             style={{
@@ -311,7 +315,7 @@ export default function AdminManagement() {
                             }}
                           />
                         ) : (
-                          center.centerName
+                          <bdi>{center.centerName}</bdi>
                         )}
                       </td>
 
@@ -345,11 +349,11 @@ export default function AdminManagement() {
                             border: "none",
                             borderRadius: "8px",
                             padding: "10px 18px",
-                            marginRight: "10px",
+                            marginInlineEnd: "10px",
                           }}
                         >
                           {/* Change button text between Update and Save */}
-                          {editingCenterId === center._id ? "Save" : "Update"}
+                          {editingCenterId === center._id ? t("save") : t("update")}
                         </button>
 
                         {/* Block or Unblock center */}
@@ -365,7 +369,7 @@ export default function AdminManagement() {
                           }}
                         >
                           {/* Change button text based on center status */}
-                          {center.isBlocked ? "Unblock" : "Block"}
+                          {center.isBlocked ? t("unblock") : t("block")}
                         </button>
                       </td>
                     </tr>

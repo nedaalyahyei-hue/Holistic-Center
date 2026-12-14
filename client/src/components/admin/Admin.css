@@ -581,3 +581,36 @@
     transform: translateY(0);
   }
 }
+
+.admin-page .sidebar {
+  border-right: 0;
+  border-inline-end: 1px solid rgba(90, 130, 95, 0.15);
+}
+
+.admin-page.dark .sidebar {
+  border-inline-end-color: #333;
+}
+
+.admin-page .sidebar .sidebar-badge-slot {
+  margin-left: 0;
+  margin-inline-start: auto;
+}
+
+.admin-page .sidebar .sidebar-logout {
+  text-align: start;
+}
+
+.dashboard-record-card {
+  border-left: 0;
+  border-inline-start: 5px solid #76a37b;
+}
+
+/* Keep the page content below the header */
+.admin-page .content-wrapper {
+  justify-content: flex-start;
+  padding-top: 40px;
+}
+
+.admin-page .content-wrapper > * {
+  flex-shrink: 0;
+}

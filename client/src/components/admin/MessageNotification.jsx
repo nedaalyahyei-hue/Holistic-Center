@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from "react";
 
 // Component to show the number of unread messages
@@ -79,8 +78,8 @@ export default function MessageNotification() {
         fontSize: "12px",
         fontWeight: "bold",
 
-        // Add space before the notification
-        marginLeft: "10px",
+        // Add space before the notification (works in both directions)
+        marginInlineStart: "10px",
       }}
     >
 

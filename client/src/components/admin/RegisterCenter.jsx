@@ -17,10 +17,16 @@ import CenterValidation from "../../validations/CenterValidation";
 // Import Admin profile icon
 import { FaRegUserCircle } from "react-icons/fa";
 
+// Admin translations (Arabic / English)
+import { useLang } from "./adminLang";
+
 export default function RegisterCenter() {
 
   // Used to navigate between pages
   const navigate = useNavigate();
+
+  // Current language and translation functions
+  const { t, ts, toggleLang, isAr } = useLang();
 
   // Control opening and closing the sidebar
   const [open, setOpen] = useState(true);
@@ -52,11 +58,28 @@ export default function RegisterCenter() {
   // Control showing or hiding the confirmation password
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  // Store the success message
+  // Store the success message (translation key)
   const [message, setMessage] = useState("");
 
-  // Store the error message
+  // Store the error message (translation key or server message)
   const [error, setError] = useState("");
+
+  // Translate an error: our own keys first, then server messages
+  const errorText = (value) =>
+    value === "registrationFailed" || value === "cannotConnect" ? t(value) : ts(value);
+
+  // Keep emails and numbers left-to-right, aligned with the page
+  const ltrStyle = { textAlign: isAr ? "right" : "left" };
+
+  // Style of the show / hide password icon
+  const eyeStyle = {
+    position: "absolute",
+    insetInlineEnd: "15px",
+    top: "50%",
+    transform: "translateY(-50%)",
+    cursor: "pointer",
+    color: "#76a37b",
+  };
 
   // Function to register a new center
   const handleRegister = async () => {
@@ -121,19 +144,19 @@ export default function RegisterCenter() {
 
       // Check if registration failed
       if (!response.ok || result.message !== "success") {
-        setError(result.message || "Registration failed");
+        setError(result.message || "registrationFailed");
         return;
       }
 
     } catch (error) {
 
       // Show an error if the server cannot be reached
-      setError("Cannot connect to server");
+      setError("cannotConnect");
       return;
     }
 
     // Show success message after registration
-    setMessage("A confirmation email has been sent. Please check your email and confirm your account.");
+    setMessage("confirmationSent");
 
     // Clear all registration fields
     setName("");
@@ -146,7 +169,7 @@ export default function RegisterCenter() {
 
   // Display the Register Center page
   return (
-    <div className={`admin-page ${darkMode ? "dark" : ""}`}>
+    <div className={`admin-page ${darkMode ? "dark" : ""}`} dir={isAr ? "rtl" : "ltr"}>
       <div className="overlay">
 
         {/* Top navigation bar */}
@@ -164,7 +187,7 @@ export default function RegisterCenter() {
             <button
               className="icon-btn"
               onClick={() => navigate("/admin/profile")}
-              title="Admin Profile"
+              title={t("adminProfile")}
               style={{ fontSize: "38px" }}
             >
               <FaRegUserCircle />
@@ -179,7 +202,7 @@ export default function RegisterCenter() {
               className="nav-item"
               onClick={() => navigate("/admin/dashboard")}
             >
-              Dashboard
+              {t("dashboard")}
             </span>
 
             {/* Go to Admin Management */}
@@ -187,7 +210,7 @@ export default function RegisterCenter() {
               className="nav-item"
               onClick={() => navigate("/admin/management")}
             >
-              Admin Management
+              {t("adminManagement")}
             </span>
           </div>
 
@@ -205,8 +228,10 @@ export default function RegisterCenter() {
               {darkMode ? <FaSun color="#f1c40f" /> : <FaMoon />}
             </button>
 
-            {/* Language icon */}
-            <button className="icon-btn"><MdLanguage /></button>
+            {/* Switch between Arabic and English */}
+            <button className="icon-btn" onClick={toggleLang} title={t("language")}>
+              <MdLanguage />
+            </button>
           </div>
         </div>
 
@@ -223,21 +248,21 @@ export default function RegisterCenter() {
             <img src="/logo.png" alt="logo" className="logo" />
 
             {/* Page title */}
-            <h2 className="title">Register New Center</h2>
+            <h2 className="title">{t("registerNewCenter")}</h2>
 
             {/* Center registration form */}
             <div className="management-card">
 
               {/* Show success message */}
-              {message && <p style={{ color: '#76a37b', fontWeight: 'bold' }}>{message}</p>}
+              {message && <p style={{ color: '#76a37b', fontWeight: 'bold' }}>{t(message)}</p>}
 
               {/* Show error message */}
-              {error && <p style={{ color: '#c0392b', fontWeight: 'bold' }}>{error}</p>}
+              {error && <p style={{ color: '#c0392b', fontWeight: 'bold' }}>{errorText(error)}</p>}
 
               {/* Input for center name */}
               <input
                 type="text"
-                placeholder="Enter Center Name"
+                placeholder={t("enterNewCenterName")}
                 className="input"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -246,6 +271,8 @@ export default function RegisterCenter() {
               {/* Input for center email */}
               <input
                 type="email"
+                dir="ltr"
+                style={ltrStyle}
                 placeholder="centername@gmail.com"
                 className="input"
                 value={email}
@@ -255,7 +282,9 @@ export default function RegisterCenter() {
               {/* Input for Commercial Registration number */}
               <input
                 type="text"
-                placeholder="CR Number"
+                dir={crNumber ? "ltr" : undefined}
+                style={ltrStyle}
+                placeholder={t("crNumber")}
                 className="input"
                 value={crNumber}
                 onChange={(e) => setCrNumber(e.target.value)}
@@ -264,7 +293,9 @@ export default function RegisterCenter() {
               {/* Input for phone number */}
               <input
                 type="tel"
-                placeholder="Phone Number"
+                dir={phone ? "ltr" : isAr ? "rtl" : "ltr"}
+                style={ltrStyle}
+                placeholder={t("phoneNumber")}
                 className="input"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
@@ -276,17 +307,15 @@ export default function RegisterCenter() {
                 {/* Input for password */}
                 <input
                   type={showPassword ? "text" : "password"}
-                  placeholder="Password"
+                  placeholder={t("password")}
                   className="input"
+                  style={{ paddingInlineEnd: "45px" }}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
 
                 {/* Show or hide password when icon is clicked */}
-                <span
-                  onClick={() => setShowPassword(!showPassword)}
-                  style={{ position: 'absolute', right: '15px', top: '50%', transform: 'translateY(-50%)', cursor: 'pointer', color: '#76a37b' }}
-                >
+                <span onClick={() => setShowPassword(!showPassword)} style={eyeStyle}>
                   {showPassword ? <FaEyeSlash /> : <FaEye />}
                 </span>
               </div>
@@ -297,17 +326,15 @@ export default function RegisterCenter() {
                 {/* Input for confirmation password */}
                 <input
                   type={showConfirmPassword ? "text" : "password"}
-                  placeholder="Confirm Password"
+                  placeholder={t("confirmCenterPassword")}
                   className="input"
+                  style={{ paddingInlineEnd: "45px" }}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                 />
 
                 {/* Show or hide confirmation password */}
-                <span
-                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  style={{ position: 'absolute', right: '15px', top: '50%', transform: 'translateY(-50%)', cursor: 'pointer', color: '#76a37b' }}
-                >
+                <span onClick={() => setShowConfirmPassword(!showConfirmPassword)} style={eyeStyle}>
                   {showConfirmPassword ? <FaEyeSlash /> : <FaEye />}
                 </span>
               </div>
@@ -318,7 +345,7 @@ export default function RegisterCenter() {
                 style={{ backgroundColor: '#76a37b' }}
                 onClick={handleRegister}
               >
-                <FaPlus style={{ marginRight: '8px' }} /> Register Center
+                <FaPlus style={{ marginInlineEnd: '8px' }} /> {t("registerCenter")}
               </button>
             </div>
           </div>
