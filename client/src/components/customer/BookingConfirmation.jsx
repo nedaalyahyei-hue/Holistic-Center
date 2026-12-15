@@ -1,108 +1,91 @@
 import React, { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import {
-  FiCalendar,
-  FiClock,
-  FiMapPin,
-  FiTag,
-  FiActivity,
-  FiCheckCircle,
-  FiArrowLeft,
-} from "react-icons/fi";
+import { FiCalendar, FiClock, FiMapPin, FiTag, FiActivity, FiCheckCircle, FiArrowLeft } from "react-icons/fi";
 import CustomerLayout from "./CustomerLayout";
 import "./Customer.css";
+import { useLang } from "./customerLang";
 
 export default function BookingConfirmation() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { t, ts } = useLang();
 
   const { treatment, treatmentId, date, slotStart } = location.state || {};
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  // Convert 24-hour time to 12-hour time with AM/PM for display only.
+  // Convert 24-hour time to 12-hour time for display only.
   const formatTime = (time) => {
-    if (!time) return "N/A";
-
+    if (!time) return t("na");
     const [hours, minutes] = String(time).split(":");
     const hour = Number(hours);
-
     if (Number.isNaN(hour)) return time;
-
-    const period = hour >= 12 ? "PM" : "AM";
-    const displayHour = hour % 12 || 12;
-
-    return `${String(displayHour).padStart(2, "0")}:${minutes || "00"} ${period}`;
+    const period = t(hour >= 12 ? "pm" : "am");
+    return `${String(hour % 12 || 12).padStart(2, "0")}:${minutes || "00"} ${period}`;
   };
 
   const confirmBooking = async () => {
-  const user = JSON.parse(localStorage.getItem("user") || "null");
+    const user = JSON.parse(localStorage.getItem("user") || "null");
 
-  if (!user?.email) {
-    setError("Please login first to book an appointment.");
-    return;
-  }
-
-  if (!treatmentId || !date || !slotStart) {
-    setError("Booking details are missing.");
-    return;
-  }
-
-  setError("");
-  setSaving(true);
-
-  try {
-    const centerId = treatment?.centerId?._id || treatment?.centerId;
-
-    if (!centerId) {
-      setError("Center details are missing.");
+    if (!user?.email) {
+      setError("loginToBook");
       return;
     }
 
-    const response = await fetch(
-      `http://localhost:3002/center/${centerId}`
-    );
-
-    const data = await response.json();
-
-    if (!response.ok || data.message !== "success" || !data.center) {
-      setError("Unable to check center availability.");
+    if (!treatmentId || !date || !slotStart) {
+      setError("missingBooking");
       return;
     }
 
-    if (data.center.isBlocked === true) {
-      setError(
-        "This center is temporarily unavailable for bookings. Please try again later."
-      );
-      return;
+    setError("");
+    setSaving(true);
+
+    try {
+      const centerId = treatment?.centerId?._id || treatment?.centerId;
+
+      if (!centerId) {
+        setError("missingCenter");
+        return;
+      }
+
+      const response = await fetch(`http://localhost:3002/center/${centerId}`);
+      const data = await response.json();
+
+      if (!response.ok || data.message !== "success" || !data.center) {
+        setError("checkFailed");
+        return;
+      }
+
+      if (data.center.isBlocked === true) {
+        setError("centerBlocked");
+        return;
+      }
+
+      navigate("/customer/payment", {
+        state: { treatment, treatmentId, date, slotStart },
+      });
+    } catch (err) {
+      setError("checkFailed");
+    } finally {
+      setSaving(false);
     }
+  };
 
-    navigate("/customer/payment", {
-      state: {
-        treatment,
-        treatmentId,
-        date,
-        slotStart,
-      },
-    });
+  const details = [
+    { icon: <FiCalendar />, label: t("date"), value: date || t("notSelected") },
+    { icon: <FiClock />, label: t("time"), value: formatTime(slotStart) },
+    { icon: <FiMapPin />, label: t("location"), value: treatment?.location || t("notAvailable") },
+    { icon: <FiTag />, label: t("duration"), value: t("minutes", { n: treatment?.duration || 0 }) },
+  ];
 
-  } catch (err) {
-    setError("Unable to check center availability. Please try again.");
-  } finally {
-    setSaving(false);
-  }
-};
-  
   return (
     <CustomerLayout>
       <div className="booking-content confirm-page-wrapper">
         <div className="confirm-header">
-          <span className="confirm-badge">Booking Summary</span>
-          <h1>Confirm Your Appointment</h1>
-          <p className="confirm-subtitle">
-            Please review your session details before proceeding to payment
-          </p>
+          <span className="confirm-badge">{t("bookingSummary")}</span>
+          <h1>{t("confirmAppointment")}</h1>
+          <p className="confirm-subtitle">{t("reviewDetails")}</p>
         </div>
 
         <div className="confirm-ticket-card">
@@ -112,9 +95,9 @@ export default function BookingConfirmation() {
               <FiActivity />
             </div>
             <div>
-              <span className="confirm-label">Selected Treatment</span>
+              <span className="confirm-label">{t("selectedTreatment")}</span>
               <h2 className="confirm-treatment-name">
-                {treatment?.name || treatment?.trName || "Wellness Session"}
+                {treatment?.name || treatment?.trName || t("wellnessSession")}
               </h2>
             </div>
           </div>
@@ -128,75 +111,37 @@ export default function BookingConfirmation() {
 
           {/* Grid Details */}
           <div className="confirm-details-grid">
-            <div className="confirm-detail-item">
-              <div className="detail-icon">
-                <FiCalendar />
+            {details.map((item) => (
+              <div className="confirm-detail-item" key={item.label}>
+                <div className="detail-icon">{item.icon}</div>
+                <div className="detail-text">
+                  <span>{item.label}</span>
+                  <strong><bdi>{item.value}</bdi></strong>
+                </div>
               </div>
-              <div className="detail-text">
-                <span>Date</span>
-                <strong>{date || "Not selected"}</strong>
-              </div>
-            </div>
-
-            <div className="confirm-detail-item">
-              <div className="detail-icon">
-                <FiClock />
-              </div>
-              <div className="detail-text">
-                <span>Time</span>
-                <strong>{formatTime(slotStart)}</strong>
-              </div>
-            </div>
-
-            <div className="confirm-detail-item">
-              <div className="detail-icon">
-                <FiMapPin />
-              </div>
-              <div className="detail-text">
-                <span>Location</span>
-                <strong>{treatment?.location || "Not available"}</strong>
-              </div>
-            </div>
-
-            <div className="confirm-detail-item">
-              <div className="detail-icon">
-                <FiTag />
-              </div>
-              <div className="detail-text">
-                <span>Duration</span>
-                <strong>{treatment?.duration || 0} minutes</strong>
-              </div>
-            </div>
+            ))}
           </div>
 
           {/* Total Price Footer */}
           <div className="confirm-price-box">
-            <span>Total Amount</span>
+            <span>{t("totalAmount")}</span>
             <div className="confirm-price-value">
-              {treatment?.price ?? 0} <small>OMR</small>
+              {treatment?.price ?? 0} <small>{t("omr")}</small>
             </div>
           </div>
 
-          {error && <div className="confirm-error-msg">{error}</div>}
+          {error && <div className="confirm-error-msg">{ts(t(error))}</div>}
 
           {/* Action Buttons */}
           <div className="confirm-actions">
-            <button
-              className="confirm-btn-secondary"
-              onClick={() => navigate(-1)}
-              disabled={saving}
-            >
+            <button className="confirm-btn-secondary" onClick={() => navigate(-1)} disabled={saving}>
               <FiArrowLeft />
-              <span>Back</span>
+              <span>{t("back")}</span>
             </button>
 
-            <button
-              className="confirm-btn-primary"
-              onClick={confirmBooking}
-              disabled={saving}
-            >
+            <button className="confirm-btn-primary" onClick={confirmBooking} disabled={saving}>
               <FiCheckCircle />
-              <span>{saving ? "Confirming..." : "Confirm & Pay"}</span>
+              <span>{t(saving ? "confirming" : "confirmPay")}</span>
             </button>
           </div>
         </div>

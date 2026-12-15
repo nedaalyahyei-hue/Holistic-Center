@@ -4,52 +4,43 @@ import { MdLocationOn } from "react-icons/md";
 import { IoIosArrowBack, IoIosArrowForward } from "react-icons/io";
 import CustomerLayout from "./CustomerLayout";
 import "./Customer.css";
+import { useLang } from "./customerLang";
 
 export default function TreatmentBooking() {
   const navigate = useNavigate();
   const { treatmentId } = useParams();
+  const { t } = useLang();
 
   const [treatment, setTreatment] = useState(null);
   const [availableSlots, setAvailableSlots] = useState([]);
   const [selectedSlot, setSelectedSlot] = useState(null);
 
-  // Convert 24-hour time to 12-hour time with AM/PM for display only.
-  const formatTime = (time) => {
-    if (!time) return "N/A";
+  const today = new Date();
+  const [month, setMonth] = useState(today.getMonth());
+  const [year, setYear] = useState(today.getFullYear());
+  const [selectedDay, setSelectedDay] = useState(null);
 
+  const formatDate = () =>
+    `${year}-${String(month + 1).padStart(2, "0")}-${String(selectedDay).padStart(2, "0")}`;
+
+  // Convert 24-hour time to 12-hour time for display only.
+  const formatTime = (time) => {
+    if (!time) return t("na");
     const [hours, minutes] = String(time).split(":");
     const hour = Number(hours);
-
     if (Number.isNaN(hour)) return time;
-
-    const period = hour >= 12 ? "PM" : "AM";
-    const displayHour = hour % 12 || 12;
-
-    return `${String(displayHour).padStart(2, "0")}:${minutes || "00"} ${period}`;
+    const period = t(hour >= 12 ? "pm" : "am");
+    return `${String(hour % 12 || 12).padStart(2, "0")}:${minutes || "00"} ${period}`;
   };
 
   useEffect(() => {
     fetch(`http://localhost:3002/treatments/${treatmentId}`)
       .then((res) => res.json())
       .then((data) => {
-        if (data.message === "success") {
-          setTreatment(data.treatment);
-        }
+        if (data.message === "success") setTreatment(data.treatment);
       })
       .catch((error) => console.error("Error loading treatment:", error));
   }, [treatmentId]);
-
-  const months = [
-    "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December"
-  ];
-
-  const days = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-
-  const today = new Date();
-  const [month, setMonth] = useState(today.getMonth());
-  const [year, setYear] = useState(today.getFullYear());
-  const [selectedDay, setSelectedDay] = useState(null);
 
   const firstDay = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -82,16 +73,10 @@ export default function TreatmentBooking() {
       return;
     }
 
-    const date = `${year}-${String(month + 1).padStart(2, "0")}-${String(selectedDay).padStart(2, "0")}`;
-
-    fetch(`http://localhost:3002/treatments/${treatmentId}/availability/${date}`)
+    fetch(`http://localhost:3002/treatments/${treatmentId}/availability/${formatDate()}`)
       .then((res) => res.json())
       .then((data) => {
-        if (data.message === "success" && data.open) {
-          setAvailableSlots(data.slots || []);
-        } else {
-          setAvailableSlots([]);
-        }
+        setAvailableSlots(data.message === "success" && data.open ? data.slots || [] : []);
       })
       .catch((error) => {
         console.error("Error loading available slots:", error);
@@ -101,28 +86,13 @@ export default function TreatmentBooking() {
 
   function isDisabled(day) {
     const date = new Date(year, month, day);
-    const todayStart = new Date(
-      today.getFullYear(),
-      today.getMonth(),
-      today.getDate()
-    );
-
-    const isPast = date < todayStart;
-    const isClosed = !treatment?.workDays?.includes(date.getDay());
-
-    return isPast || isClosed;
+    const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    return date < todayStart || !treatment?.workDays?.includes(date.getDay());
   }
 
   function confirmBooking() {
-    const date = `${year}-${String(month + 1).padStart(2, "0")}-${String(selectedDay).padStart(2, "0")}`;
-
     navigate("/customer/booking-confirmation", {
-      state: {
-        treatment,
-        treatmentId,
-        date,
-        slotStart: selectedSlot
-      }
+      state: { treatment, treatmentId, date: formatDate(), slotStart: selectedSlot },
     });
   }
 
@@ -151,44 +121,41 @@ export default function TreatmentBooking() {
   return (
     <CustomerLayout>
       <div className="booking-content">
-        <h1>Treatment Booking</h1>
+        <h1>{t("treatmentBooking")}</h1>
 
         <div className="booking-description-card">
-          <img
-            src={treatment?.image || "/logo.png"}
-            alt={treatment?.name || "Treatment"}
-          />
-          <p>{treatment?.description || "No description available."}</p>
+          <img src={treatment?.image || "/logo.png"} alt={treatment?.name || "Treatment"} />
+          <p dir="auto">{treatment?.description || t("noDescription")}</p>
         </div>
 
         <div className="booking-details-row">
           <div className="booking-info-card">
             <p><strong>{treatment?.name || treatment?.trName}</strong></p>
-            <p>Price: <span>{treatment?.price} OMR</span></p>
-            <p>Duration: {treatment?.duration} minutes</p>
+            <p>{t("priceC")} <span>{treatment?.price} {t("omr")}</span></p>
+            <p>{t("duration")}: {t("minutes", { n: treatment?.duration ?? "" })}</p>
             <div className="booking-location">
               <MdLocationOn />
-              <p>Location: {treatment?.location || "Not available"}</p>
+              <p>{t("locationC")} {treatment?.location || t("notAvailable")}</p>
             </div>
           </div>
 
           <div className="booking-date-card">
-            <h3>Select Date</h3>
+            <h3>{t("selectDate")}</h3>
 
             <div className="booking-month">
               <IoIosArrowBack onClick={prevMonth} />
-              <span>{months[month]} {year}</span>
+              <span>{t(`m${month + 1}`)} {year}</span>
               <IoIosArrowForward onClick={nextMonth} />
             </div>
 
             <div className="calendar-grid">
-              {days.map((d) => <span key={d}>{d}</span>)}
+              {[0, 1, 2, 3, 4, 5, 6].map((d) => <span key={d}>{t(`d${d}`)}</span>)}
               {calendarDays}
             </div>
 
             {selectedDay && (
               <div className="booking-time-slots">
-                <h3>Select Time</h3>
+                <h3>{t("selectTime")}</h3>
 
                 {availableSlots.length > 0 ? (
                   availableSlots.map((slot, index) => (
@@ -197,45 +164,37 @@ export default function TreatmentBooking() {
                       type="button"
                       className={selectedSlot === slot.start ? "selected" : ""}
                       disabled={slot.booked}
-                      onClick={() => {
-                        if (!slot.booked) {
-                          setSelectedSlot(slot.start);
-                        }
-                      }}
+                      onClick={() => !slot.booked && setSelectedSlot(slot.start)}
                       style={
                         slot.booked
                           ? {
-                            backgroundColor: "#e0e0e0",
-                            color: "#888",
-                            borderColor: "#ccc",
-                            cursor: "not-allowed",
-                            opacity: 0.7,
-                          }
+                              backgroundColor: "#e0e0e0",
+                              color: "#888",
+                              borderColor: "#ccc",
+                              cursor: "not-allowed",
+                              opacity: 0.7,
+                            }
                           : {}
                       }
-                      title={slot.booked ? "Already booked" : "Available"}
+                      title={t(slot.booked ? "alreadyBooked" : "available")}
                     >
-                      {formatTime(slot.start)} {slot.booked ? "(Booked)" : ""}
+                      {formatTime(slot.start)} {slot.booked ? `(${t("booked")})` : ""}
                     </button>
                   ))
                 ) : (
-                  <p>No available time slots for this date.</p>
+                  <p>{t("noSlots")}</p>
                 )}
               </div>
             )}
           </div>
         </div>
 
-        <button
-          className="booking-btn"
-          onClick={confirmBooking}
-          disabled={!selectedDay || !selectedSlot}
-        >
-          Confirm Booking
+        <button className="booking-btn" onClick={confirmBooking} disabled={!selectedDay || !selectedSlot}>
+          {t("confirmBooking")}
         </button>
 
         <button className="booking-btn" onClick={() => navigate(-1)}>
-          Back
+          {t("back")}
         </button>
       </div>
     </CustomerLayout>
