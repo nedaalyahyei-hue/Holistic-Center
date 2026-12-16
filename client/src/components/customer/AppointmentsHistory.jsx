@@ -1,13 +1,28 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import CustomerLayout from "./CustomerLayout";
 import "./Customer.css";
-import { FaRegStar, FaStar, FaDownload } from "react-icons/fa";
+import { FaRegStar, FaStar, FaDownload, FaCheckCircle } from "react-icons/fa";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
+
+// time the booking was created (falls back to the _id timestamp)
+const getCreatedTs = (booking) => {
+  const ts = new Date(booking.createdAt).getTime();
+  if (!Number.isNaN(ts)) return ts;
+  if (booking._id) return parseInt(String(booking._id).substring(0, 8), 16) * 1000;
+  return 0;
+};
+
+// time of the appointment itself (date + start time)
+const getApptTs = (booking) => {
+  if (!booking.date) return NaN;
+  return new Date(`${booking.date}T${booking.slotStart || booking.time || "00:00"}`).getTime();
+};
 
 export default function AppointmentsHistory({ embedded = false }) {
   const [bookings, setBookings] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
+  const [sortBy, setSortBy] = useState("newest");
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState(null);
   const [editDate, setEditDate] = useState("");
@@ -31,6 +46,23 @@ export default function AppointmentsHistory({ embedded = false }) {
   const [reviewSaving, setReviewSaving] = useState(false);
   const [reviewError, setReviewError] = useState("");
   const [reviewSuccess, setReviewSuccess] = useState("");
+
+  // In-page success message (replaces the browser alert)
+  const [notice, setNotice] = useState("");
+  const noticeTimer = useRef(null);
+
+  const showNotice = (text) => {
+    if (noticeTimer.current) clearTimeout(noticeTimer.current);
+    setNotice(text);
+    noticeTimer.current = setTimeout(() => setNotice(""), 2500);
+  };
+
+  // clear the timer if the page is left early
+  useEffect(() => {
+    return () => {
+      if (noticeTimer.current) clearTimeout(noticeTimer.current);
+    };
+  }, []);
 
   const user = JSON.parse(localStorage.getItem("user") || "null");
 
@@ -235,7 +267,7 @@ export default function AppointmentsHistory({ embedded = false }) {
         return;
       }
 
-      setRefundSuccess("Cancel & Refund request submitted successfully.");
+      showNotice("Your cancel & refund request has been submitted successfully.");
       await loadRefunds();
       setRefundingId(null);
       setRefundReason("");
@@ -285,7 +317,7 @@ export default function AppointmentsHistory({ embedded = false }) {
         return;
       }
 
-      alert("Thank you for your review!");
+      showNotice("Thank you for your review!");
       setReviewingId(null);
       setReviewRating(0);
       setReviewComment("");
@@ -306,6 +338,45 @@ export default function AppointmentsHistory({ embedded = false }) {
 
       return String(bookingId) === String(booking._id);
     });
+
+  // search + sort (newest booked first by default)
+  const visibleBookings = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+
+    const list = bookings.filter(
+      (booking) =>
+        (booking.centerName || "").toLowerCase().includes(q) ||
+        (booking.treatmentName || "").toLowerCase().includes(q)
+    );
+
+    const now = Date.now();
+
+    switch (sortBy) {
+      case "oldest":
+        return list.sort((a, b) => getCreatedTs(a) - getCreatedTs(b));
+      case "priceLow":
+        return list.sort((a, b) => Number(a.price) - Number(b.price));
+      case "priceHigh":
+        return list.sort((a, b) => Number(b.price) - Number(a.price));
+      case "nearest":
+        // upcoming first (nearest to farthest), then past ones (latest to oldest), invalid dates last
+        return list.sort((a, b) => {
+          const ta = getApptTs(a);
+          const tb = getApptTs(b);
+          if (Number.isNaN(ta) && Number.isNaN(tb)) return 0;
+          if (Number.isNaN(ta)) return 1;
+          if (Number.isNaN(tb)) return -1;
+          const aUp = ta >= now;
+          const bUp = tb >= now;
+          if (aUp && bUp) return ta - tb;
+          if (aUp !== bUp) return aUp ? -1 : 1;
+          return tb - ta;
+        });
+      case "newest":
+      default:
+        return list.sort((a, b) => getCreatedTs(b) - getCreatedTs(a));
+    }
+  }, [bookings, searchTerm, sortBy]);
 
   const downloadReport = () => {
     const doc = new jsPDF({
@@ -375,6 +446,39 @@ export default function AppointmentsHistory({ embedded = false }) {
 
   const content = (
     <div className="history-content">
+      {notice && (
+        <div
+          role="status"
+          aria-live="polite"
+          onClick={() => setNotice("")}
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0, 0, 0, 0.35)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+          }}
+        >
+          <div
+            style={{
+              background: "#fff",
+              borderRadius: "16px",
+              padding: "30px 40px",
+              textAlign: "center",
+              boxShadow: "0 10px 30px rgba(0, 0, 0, 0.25)",
+              maxWidth: "90%",
+            }}
+          >
+            <FaCheckCircle size={56} color="#2e7d32" />
+            <p style={{ margin: "15px 0 0", fontSize: "20px", fontWeight: "bold", color: "#2e7d32" }}>
+              {notice}
+            </p>
+          </div>
+        </div>
+      )}
+
       <h1>Manage Booking</h1>
       <button
         type="button"
@@ -393,283 +497,286 @@ export default function AppointmentsHistory({ embedded = false }) {
         className="booking-search-input"
       />
 
+      {/* Sort filter */}
+      <div className="booking-sort-bar">
+        <label htmlFor="bookingSort">Sort by:</label>
+        <select
+          id="bookingSort"
+          className="booking-sort-select"
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value)}
+        >
+          <option value="newest">Newest booked</option>
+          <option value="oldest">Oldest booked</option>
+          <option value="nearest">Nearest appointment</option>
+          <option value="priceLow">Price: low to high</option>
+          <option value="priceHigh">Price: high to low</option>
+        </select>
+      </div>
+
       {loading ? (
         <p>Loading bookings...</p>
       ) : bookings.length === 0 ? (
         <p>No bookings found.</p>
-      ) : !bookings.some((booking) =>
-        (booking.centerName || "").toLowerCase().includes(searchTerm.trim().toLowerCase()) ||
-        (booking.treatmentName || "").toLowerCase().includes(searchTerm.trim().toLowerCase())
-      ) ? (
+      ) : visibleBookings.length === 0 ? (
         <p>No matching bookings found.</p>
       ) : (
-        [...bookings]
-          .filter((booking) =>
-            (booking.centerName || "").toLowerCase().includes(searchTerm.trim().toLowerCase()) ||
-            (booking.treatmentName || "").toLowerCase().includes(searchTerm.trim().toLowerCase())
-          )
-          .sort((a, b) => {
-            const dateA = new Date(`${a.date}T${a.slotStart || a.time || "00:00"}`);
-            const dateB = new Date(`${b.date}T${b.slotStart || b.time || "00:00"}`);
+        visibleBookings.map((booking) => {
+          const bookingRefunds = getBookingRefunds(booking);
+          const hasPendingRefund = bookingRefunds.some(
+            (refund) => refund.status?.toLowerCase() === "pending"
+          );
+          const isCancelled = booking.status === "cancelled";
 
-            return dateB - dateA;
-          })
-          .map((booking) => {
-            const bookingRefunds = getBookingRefunds(booking);
-            const hasPendingRefund = bookingRefunds.some(
-              (refund) => refund.status?.toLowerCase() === "pending"
-            );
-            const isCancelled = booking.status === "cancelled";
+          return (
+            <div className="history-wrapper" key={booking._id}>
+              <h2>Order Summary</h2>
 
-            return (
-              <div className="history-wrapper" key={booking._id}>
-                <h2>Order Summary</h2>
+              <div className="history-card">
+                <p>
+                  <strong>Center:</strong> {booking.centerName || "Unknown Center"}
+                </p>
 
-                <div className="history-card">
+                <p>
+                  <strong>{booking.treatmentName}</strong>
+                </p>
+
+                <p>Date: {booking.date}</p>
+
+                <p>
+                  Time: {formatTime(booking.slotStart || booking.time)}
+                </p>
+
+                <p>
+                  Price: <span>{booking.price} OMR</span>
+                </p>
+
+                {isCancelled && (
                   <p>
-                    <strong>Center:</strong> {booking.centerName || "Unknown Center"}
+                    Booking Status: <strong>Cancelled</strong>
                   </p>
-
-                  <p>
-                    <strong>{booking.treatmentName}</strong>
-                  </p>
-
-                  <p>Date: {booking.date}</p>
-
-                  <p>
-                    Time: {formatTime(booking.slotStart || booking.time)}
-                  </p>
-
-                  <p>
-                    Price: <span>{booking.price} OMR</span>
-                  </p>
-
-                  {isCancelled && (
-                    <p>
-                      Booking Status: <strong>Cancelled</strong>
-                    </p>
-                  )}
-
-                  {bookingRefunds.map((refund) => (
-                    <p key={refund._id}>
-                      Refund Status: <strong>{refund.status}</strong>
-                    </p>
-                  ))}
-
-                  {!isCancelled && editingId !== booking._id && (
-                    <div className="history-card-actions">
-                      <button
-                        className="history-btn"
-                        onClick={() => startEdit(booking)}
-                      >
-                        Edit Booking
-                      </button>
-
-                      <button
-                        className="history-btn"
-                        disabled={hasPendingRefund}
-                        onClick={() => {
-                          setRefundingId(booking._id);
-                          setRefundReason("");
-                          setRefundError("");
-                          setRefundSuccess("");
-                        }}
-                      >
-                        {hasPendingRefund
-                          ? "Cancel & Refund Request Pending"
-                          : "Request Cancel & Refund"}
-                      </button>
-
-                      <button
-                        className="history-btn"
-                        onClick={() => setReviewingId(booking._id)}
-                      >
-                        Write a Review
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {editingId === booking._id && !isCancelled ? (
-                  <div className="history-card history-edit-card">
-                    <h3>Edit Booking</h3>
-
-                    <p>Select New Date:</p>
-                    <input
-                      type="date"
-                      value={editDate}
-                      min={new Date().toLocaleDateString("en-CA")}
-                      onChange={(e) => setEditDate(e.target.value)}
-                    />
-
-                    <p>Select New Time:</p>
-                    <div className="booking-time-slots">
-                      {slots.length === 0 ? (
-                        <p>No available time slots.</p>
-                      ) : (
-                        slots.map((slot) => {
-                          const isCurrentSlot =
-                            editDate === booking.date &&
-                            slot.start === booking.slotStart;
-
-                          const unavailable = slot.booked && !isCurrentSlot;
-
-                          return (
-                            <button
-                              key={slot.start}
-                              type="button"
-                              disabled={unavailable}
-                              className={editSlot === slot.start ? "selected" : ""}
-                              onClick={() => setEditSlot(slot.start)}
-                              style={
-                                unavailable
-                                  ? {
-                                    backgroundColor: "#e0e0e0",
-                                    color: "#888",
-                                    cursor: "not-allowed",
-                                  }
-                                  : {}
-                              }
-                            >
-                              {formatTime(slot.start)}
-                              {unavailable ? " (Booked)" : ""}
-                            </button>
-                          );
-                        })
-                      )}
-                    </div>
-
-                    {error && <p style={{ color: "red" }}>{error}</p>}
-
-                    <div className="history-edit-actions">
-                      <button
-                        className="history-btn"
-                        onClick={saveChanges}
-                        disabled={!editSlot || saving}
-                      >
-                        {saving ? "Saving..." : "Save Changes"}
-                      </button>
-
-                      <button
-                        className="history-btn"
-                        onClick={() => setEditingId(null)}
-                        disabled={saving}
-                      >
-                        Back
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <>
-                    {!isCancelled && refundingId === booking._id && (
-                      <div className="history-card history-edit-card">
-                        <h3>Request Cancel & Refund</h3>
-                        <p>Reason for Cancellation:</p>
-
-                        <textarea
-                          value={refundReason}
-                          onChange={(e) => setRefundReason(e.target.value)}
-                          placeholder="Enter your reason..."
-                          rows={4}
-                          style={{
-                            width: "100%",
-                            padding: "12px",
-                            borderRadius: "8px",
-                            border: "1px solid #76a37b",
-                            boxSizing: "border-box",
-                            resize: "vertical",
-                          }}
-                        />
-
-                        {refundError && (
-                          <p style={{ color: "red" }}>{refundError}</p>
-                        )}
-
-                        <div className="history-edit-actions">
-                          <button
-                            className="history-btn"
-                            onClick={submitRefundRequest}
-                            disabled={!refundReason.trim() || refundSaving}
-                          >
-                            {refundSaving ? "Submitting..." : "Submit Request"}
-                          </button>
-
-                          <button
-                            className="history-btn"
-                            onClick={() => {
-                              setRefundingId(null);
-                              setRefundReason("");
-                              setRefundError("");
-                            }}
-                            disabled={refundSaving}
-                          >
-                            Back
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </>
                 )}
 
-                {reviewingId === booking._id && (
-                  <div className="history-card history-edit-card">
-                    <h3>Write a Review</h3>
+                {bookingRefunds.map((refund) => (
+                  <p key={refund._id}>
+                    Refund Status: <strong>{refund.status}</strong>
+                  </p>
+                ))}
 
-                    <div className="rating-stars">
-                      {[1, 2, 3, 4, 5].map((star) =>
-                        star <= reviewRating ? (
-                          <FaStar
-                            key={star}
-                            className="star-icon active-star"
-                            onClick={() => setReviewRating(star)}
-                          />
-                        ) : (
-                          <FaRegStar
-                            key={star}
-                            className="star-icon"
-                            onClick={() => setReviewRating(star)}
-                          />
-                        )
-                      )}
-                    </div>
+                {!isCancelled && editingId !== booking._id && (
+                  <div className="history-card-actions">
+                    <button
+                      className="history-btn"
+                      onClick={() => startEdit(booking)}
+                    >
+                      Edit Booking
+                    </button>
 
-                    <textarea
-                      className="review-textarea"
-                      placeholder="Share your experience..."
-                      value={reviewComment}
-                      onChange={(e) => setReviewComment(e.target.value)}
-                    />
+                    <button
+                      className="history-btn"
+                      disabled={hasPendingRefund}
+                      onClick={() => {
+                        setRefundingId(booking._id);
+                        setRefundReason("");
+                        setRefundError("");
+                        setRefundSuccess("");
+                      }}
+                    >
+                      {hasPendingRefund
+                        ? "Cancel & Refund Request Pending"
+                        : "Request Cancel & Refund"}
+                    </button>
 
-                    {reviewError && (
-                      <p style={{ color: "red" }}>{reviewError}</p>
-                    )}
-
-                    <div className="history-card-actions">
-                      <button
-                        className="history-btn"
-                        disabled={reviewSaving}
-                        onClick={submitReview}
-                      >
-                        {reviewSaving ? "Sending..." : "Send Review"}
-                      </button>
-
-                      <button
-                        className="history-btn"
-                        onClick={() => {
-                          setReviewingId(null);
-                          setReviewRating(0);
-                          setReviewComment("");
-                          setReviewError("");
-                        }}
-                      >
-                        Back
-                      </button>
-                    </div>
+                    <button
+                      className="history-btn"
+                      onClick={() => setReviewingId(booking._id)}
+                    >
+                      Write a Review
+                    </button>
                   </div>
                 )}
               </div>
-            );
-          })
+
+              {editingId === booking._id && !isCancelled ? (
+                <div className="history-card history-edit-card">
+                  <h3>Edit Booking</h3>
+
+                  <p>Select New Date:</p>
+                  <input
+                    type="date"
+                    value={editDate}
+                    min={new Date().toLocaleDateString("en-CA")}
+                    onChange={(e) => setEditDate(e.target.value)}
+                  />
+
+                  <p>Select New Time:</p>
+                  <div className="booking-time-slots">
+                    {slots.length === 0 ? (
+                      <p>No available time slots.</p>
+                    ) : (
+                      slots.map((slot) => {
+                        const isCurrentSlot =
+                          editDate === booking.date &&
+                          slot.start === booking.slotStart;
+
+                        const unavailable = slot.booked && !isCurrentSlot;
+
+                        return (
+                          <button
+                            key={slot.start}
+                            type="button"
+                            disabled={unavailable}
+                            className={editSlot === slot.start ? "selected" : ""}
+                            onClick={() => setEditSlot(slot.start)}
+                            style={
+                              unavailable
+                                ? {
+                                  backgroundColor: "#e0e0e0",
+                                  color: "#888",
+                                  cursor: "not-allowed",
+                                }
+                                : {}
+                            }
+                          >
+                            {formatTime(slot.start)}
+                            {unavailable ? " (Booked)" : ""}
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+
+                  {error && <p style={{ color: "red" }}>{error}</p>}
+
+                  <div className="history-edit-actions">
+                    <button
+                      className="history-btn"
+                      onClick={saveChanges}
+                      disabled={!editSlot || saving}
+                    >
+                      {saving ? "Saving..." : "Save Changes"}
+                    </button>
+
+                    <button
+                      className="history-btn"
+                      onClick={() => setEditingId(null)}
+                      disabled={saving}
+                    >
+                      Back
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {!isCancelled && refundingId === booking._id && (
+                    <div className="history-card history-edit-card">
+                      <h3>Request Cancel & Refund</h3>
+                      <p>Reason for Cancellation:</p>
+
+                      <textarea
+                        value={refundReason}
+                        onChange={(e) => setRefundReason(e.target.value)}
+                        placeholder="Enter your reason..."
+                        rows={4}
+                        style={{
+                          width: "100%",
+                          padding: "12px",
+                          borderRadius: "8px",
+                          border: "1px solid #76a37b",
+                          boxSizing: "border-box",
+                          resize: "vertical",
+                        }}
+                      />
+
+                      {refundError && (
+                        <p style={{ color: "red" }}>{refundError}</p>
+                      )}
+
+                      <div className="history-edit-actions">
+                        <button
+                          className="history-btn"
+                          onClick={submitRefundRequest}
+                          disabled={!refundReason.trim() || refundSaving}
+                        >
+                          {refundSaving ? "Submitting..." : "Submit Request"}
+                        </button>
+
+                        <button
+                          className="history-btn"
+                          onClick={() => {
+                            setRefundingId(null);
+                            setRefundReason("");
+                            setRefundError("");
+                          }}
+                          disabled={refundSaving}
+                        >
+                          Back
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {reviewingId === booking._id && (
+                <div className="history-card history-edit-card">
+                  <h3>Write a Review</h3>
+
+                  <div className="rating-stars">
+                    {[1, 2, 3, 4, 5].map((star) =>
+                      star <= reviewRating ? (
+                        <FaStar
+                          key={star}
+                          className="star-icon active-star"
+                          onClick={() => setReviewRating(star)}
+                        />
+                      ) : (
+                        <FaRegStar
+                          key={star}
+                          className="star-icon"
+                          onClick={() => setReviewRating(star)}
+                        />
+                      )
+                    )}
+                  </div>
+
+                  <textarea
+                    className="review-textarea"
+                    placeholder="Share your experience..."
+                    value={reviewComment}
+                    onChange={(e) => setReviewComment(e.target.value)}
+                  />
+
+                  {reviewError && (
+                    <p style={{ color: "red" }}>{reviewError}</p>
+                  )}
+
+                  <div className="history-card-actions">
+                    <button
+                      className="history-btn"
+                      disabled={reviewSaving}
+                      onClick={submitReview}
+                    >
+                      {reviewSaving ? "Sending..." : "Send Review"}
+                    </button>
+
+                    <button
+                      className="history-btn"
+                      onClick={() => {
+                        setReviewingId(null);
+                        setReviewRating(0);
+                        setReviewComment("");
+                        setReviewError("");
+                      }}
+                    >
+                      Back
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })
       )}
     </div>
   );
