@@ -20,6 +20,9 @@ export default function TreatmentBooking() {
   const [year, setYear] = useState(today.getFullYear());
   const [selectedDay, setSelectedDay] = useState(null);
 
+  // the customer cannot go back to a month that has already passed
+  const atCurrentMonth = year === today.getFullYear() && month === today.getMonth();
+
   const formatDate = () =>
     `${year}-${String(month + 1).padStart(2, "0")}-${String(selectedDay).padStart(2, "0")}`;
 
@@ -56,6 +59,7 @@ export default function TreatmentBooking() {
   }
 
   function prevMonth() {
+    if (atCurrentMonth) return;
     if (month === 0) {
       setMonth(11);
       setYear(year - 1);
@@ -84,10 +88,11 @@ export default function TreatmentBooking() {
       });
   }, [selectedDay, month, year, treatmentId]);
 
+  // today and the past days are closed: booking starts from tomorrow
   function isDisabled(day) {
     const date = new Date(year, month, day);
-    const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    return date < todayStart || !treatment?.workDays?.includes(date.getDay());
+    const tomorrowStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+    return date < tomorrowStart || !treatment?.workDays?.includes(date.getDay());
   }
 
   function confirmBooking() {
@@ -143,7 +148,10 @@ export default function TreatmentBooking() {
             <h3>{t("selectDate")}</h3>
 
             <div className="booking-month">
-              <IoIosArrowBack onClick={prevMonth} />
+              <IoIosArrowBack
+                onClick={prevMonth}
+                style={atCurrentMonth ? { opacity: 0.3, cursor: "not-allowed" } : undefined}
+              />
               <span>{t(`m${month + 1}`)} {year}</span>
               <IoIosArrowForward onClick={nextMonth} />
             </div>

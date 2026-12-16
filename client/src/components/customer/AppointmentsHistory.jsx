@@ -36,8 +36,20 @@ const isAppointmentFinished = (booking) => {
   return (Number.isNaN(endTs) ? startTs : endTs) < Date.now();
 };
 
+// local date as YYYY-MM-DD, and the first day a customer is allowed to choose (tomorrow)
+const toDateStr = (d) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+const getTomorrowStr = () => {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  return toDateStr(d);
+};
+
 export default function AppointmentsHistory({ embedded = false }) {
   const { t, ts, isAr } = useLang();
+  const tl = (en, ar) => (isAr ? ar : en);
+
   const [bookings, setBookings] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [sortBy, setSortBy] = useState("newest");
@@ -78,6 +90,21 @@ export default function AppointmentsHistory({ embedded = false }) {
   }, []);
 
   const user = JSON.parse(localStorage.getItem("user") || "null");
+
+  // the new date of an edited booking must be tomorrow or later
+  const minDate = getTomorrowStr();
+  const pastDateMsg = tl(
+    "Please choose a date from tomorrow onwards.",
+    "اختر تاريخاً ابتداءً من الغد."
+  );
+  const pickDateMsg = tl(
+    "Select a new date to see the available times.",
+    "اختر تاريخاً جديداً لتظهر الأوقات المتاحة."
+  );
+  const reviewAfterMsg = tl(
+    "You can write a review after your appointment ends.",
+    "يمكنك كتابة تعليق بعد انتهاء موعدك."
+  );
 
   const formatTime = (time) => {
     if (!time) return t("na");
@@ -176,14 +203,23 @@ export default function AppointmentsHistory({ embedded = false }) {
   const startEdit = (booking) => {
     if (isAppointmentFinished(booking)) return;
     setEditingId(booking._id);
-    setEditDate(booking.date);
+    // keep the old date only if it is still a future day; otherwise the customer must choose a new one
+    setEditDate(booking.date >= getTomorrowStr() ? booking.date : "");
     setEditSlot("");
     setSlots([]);
     setError("");
   };
 
   useEffect(() => {
-    if (!editingId || !editDate) return;
+    if (!editingId) return;
+
+    // no times for an empty date, today, or a past day
+    if (!editDate || editDate < getTomorrowStr()) {
+      setSlots([]);
+      setEditSlot("");
+      return;
+    }
+
     const booking = bookings.find((b) => b._id === editingId);
     if (!booking?.treatmentId) return;
     setSlots([]);
@@ -199,6 +235,13 @@ export default function AppointmentsHistory({ embedded = false }) {
 
   const saveChanges = async () => {
     if (!editDate || !editSlot || saving) return;
+
+    // today and past days are not allowed (the date box can also be typed by hand)
+    if (editDate < getTomorrowStr()) {
+      setError(pastDateMsg);
+      return;
+    }
+
     setSaving(true);
     setError("");
     try {
@@ -254,6 +297,14 @@ export default function AppointmentsHistory({ embedded = false }) {
 
   const submitReview = async () => {
     if (reviewSaving || !reviewingId) return;
+
+    // a review can be written only after the appointment has ended
+    const reviewBooking = bookings.find((booking) => booking._id === reviewingId);
+    if (!reviewBooking || !isAppointmentFinished(reviewBooking)) {
+      setReviewError(reviewAfterMsg);
+      return;
+    }
+
     if (!reviewRating) {
       setReviewError(t("selectRating"));
       return;
@@ -460,10 +511,24 @@ export default function AppointmentsHistory({ embedded = false }) {
                       >
                         {hasPendingRefund ? t("refundPending") : t("requestRefund")}
                       </button>
-                      <button className="history-btn" onClick={() => setReviewingId(booking._id)}>
+                      <button
+                        className="history-btn"
+                        disabled={!appointmentFinished}
+                        title={!appointmentFinished ? reviewAfterMsg : undefined}
+                        onClick={() => {
+                          if (!appointmentFinished) return;
+                          setReviewingId(booking._id);
+                        }}
+                        style={!appointmentFinished ? { opacity: 0.45, cursor: "not-allowed" } : undefined}
+                      >
                         {t("writeReview")}
                       </button>
                     </div>
+                    {!appointmentFinished && (
+                      <p style={{ fontSize: "13px", color: "#777", margin: "8px 0 0" }}>
+                        {reviewAfterMsg}
+                      </p>
+                    )}
                   </>
                 )}
               </div>
@@ -472,10 +537,26 @@ export default function AppointmentsHistory({ embedded = false }) {
                 <div className="history-card history-edit-card">
                   <h3>{t("editBooking")}</h3>
                   <p>{t("selectNewDate")}</p>
-                  <input type="date" aria-label={t("selectNewDate")} value={editDate} min={new Date().toLocaleDateString("en-CA")} onChange={(e) => setEditDate(e.target.value)} />
+                  <input
+                    type="date"
+                    aria-label={t("selectNewDate")}
+                    value={editDate}
+                    min={minDate}
+                    onChange={(e) => {
+                      setEditDate(e.target.value);
+                      setError("");
+                    }}
+                  />
+                  {editDate && editDate < minDate && (
+                    <p style={{ color: "red" }}>{pastDateMsg}</p>
+                  )}
                   <p>{t("selectNewTime")}</p>
                   <div className="booking-time-slots">
-                    {slots.length === 0 ? <p>{t("noTimeSlots")}</p> : slots.map((slot) => {
+                    {!editDate ? (
+                      <p>{pickDateMsg}</p>
+                    ) : editDate < minDate ? null : slots.length === 0 ? (
+                      <p>{t("noTimeSlots")}</p>
+                    ) : slots.map((slot) => {
                       const isCurrentSlot = editDate === booking.date && slot.start === booking.slotStart;
                       const unavailable = slot.booked && !isCurrentSlot;
                       return (

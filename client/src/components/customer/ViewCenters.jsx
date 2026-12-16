@@ -170,6 +170,12 @@ export default function CustomerCenters() {
     return `${km < 10 ? km.toFixed(1) : Math.round(km)} ${tx("km")}`;
   };
 
+  // link of a center page; the branch is sent so the page opens on that branch
+  const centerLink = (centerId, branchName) =>
+    `/customer/center-details/${centerId}${
+      branchName ? `?branch=${encodeURIComponent(branchName)}` : ""
+    }`;
+
   const stopWatch = useCallback(() => {
     if (watchRef.current !== null && navigator.geolocation) {
       navigator.geolocation.clearWatch(watchRef.current);
@@ -602,7 +608,7 @@ export default function CustomerCenters() {
                           </>
                         )}
                         <div className="cc-popup-actions">
-                          <Link className="cc-popup-btn" to={`/customer/center-details/${b.center._id}`}>
+                          <Link className="cc-popup-btn" to={centerLink(b.center._id, b.name)}>
                             {t("viewCenter")}
                           </Link>
                           <a
@@ -653,7 +659,7 @@ export default function CustomerCenters() {
                 </button>
               )}
 
-              <Link to={`/customer/center-details/${center._id}`}>
+              <Link to={centerLink(center._id, nearest ? nearest.name : "")}>
                 <button type="button">{t("viewCenter")}</button>
               </Link>
             </div>
