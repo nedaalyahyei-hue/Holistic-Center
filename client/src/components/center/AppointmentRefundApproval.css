@@ -115,3 +115,18 @@
     justify-content: center;
   }
 }
+
+.refund-sort-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 15px;
+}
+.refund-sort-select {
+  padding: 8px 12px;
+  border: 2px solid #76a37b;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 15px;
+  cursor: pointer;
+}

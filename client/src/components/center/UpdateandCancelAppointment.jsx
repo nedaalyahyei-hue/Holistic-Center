@@ -11,6 +11,47 @@ import { useLang } from "./centerLang";
 
 const API = "http://localhost:3002";
 
+
+const getCreatedTs = (appt) => {
+  const t = new Date(appt.createdAt).getTime();
+  if (!isNaN(t)) return t;
+  if (appt._id) return parseInt(String(appt._id).substring(0, 8), 16) * 1000;
+  return 0;
+};
+
+
+const getApptTs = (appt) => {
+  if (!appt.date) return NaN;
+  let base;
+  const parts = String(appt.date).split("-").map(Number);
+  if (parts.length === 3 && parts.every((n) => !isNaN(n))) {
+    base = new Date(parts[0], parts[1] - 1, parts[2]);
+  } else {
+    base = new Date(appt.date);
+  }
+  if (isNaN(base.getTime())) return NaN;
+
+  const m = String(appt.time || "").match(/(\d{1,2}):(\d{2})\s*(AM|PM|ص|م)?/i);
+  if (m) {
+    let h = Number(m[1]);
+    const min = Number(m[2]);
+    const p = m[3] ? m[3].toLowerCase() : "";
+    if ((p === "pm" || p === "م") && h < 12) h += 12;
+    if ((p === "am" || p === "ص") && h === 12) h = 0;
+    base.setHours(h, min, 0, 0);
+  }
+  return base.getTime();
+};
+
+
+const isExpired = (appt) => {
+  let ts = getApptTs(appt);
+  if (isNaN(ts)) return false;
+  const hasTime = /\d{1,2}:\d{2}/.test(String(appt.time || ""));
+  if (!hasTime) ts += 24 * 60 * 60 * 1000 - 1;
+  return ts < Date.now();
+};
+
 export default function UpdateandCancelAppointment() {
   const navigate = useNavigate();
   const { t, ts, lang } = useLang();
@@ -18,7 +59,7 @@ export default function UpdateandCancelAppointment() {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [showSuggestions, setShowSuggestions] = useState(false);
-  // booking id -> true once the center confirms the customer's permission by phone (design only)
+  const [sortBy, setSortBy] = useState("newest");
   const [phoneOk, setPhoneOk] = useState({});
 
   const user = JSON.parse(localStorage.getItem("user"));
@@ -45,7 +86,7 @@ export default function UpdateandCancelAppointment() {
 
   const togglePhone = (id) => setPhoneOk((prev) => ({ ...prev, [id]: !prev[id] }));
 
-  // Auto-complete suggestions based on typing
+ 
   const suggestions = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return [];
@@ -65,7 +106,7 @@ export default function UpdateandCancelAppointment() {
     return Array.from(candidates).slice(0, 6);
   }, [appointments, searchQuery]);
 
-  // Live filtered appointments
+
   const filteredAppointments = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return appointments;
@@ -84,7 +125,39 @@ export default function UpdateandCancelAppointment() {
     );
   }, [appointments, searchQuery]);
 
-  // When the booking was made: "Today, 10:30 AM" or "2026-11-02, 10:30 AM"
+ 
+  const sortedAppointments = useMemo(() => {
+    const list = [...filteredAppointments];
+    const now = Date.now();
+
+    switch (sortBy) {
+      case "oldest":
+        return list.sort((a, b) => getCreatedTs(a) - getCreatedTs(b));
+      case "priceLow":
+        return list.sort((a, b) => Number(a.price) - Number(b.price));
+      case "priceHigh":
+        return list.sort((a, b) => Number(b.price) - Number(a.price));
+      case "nearest":
+      
+        return list.sort((a, b) => {
+          const ta = getApptTs(a);
+          const tb = getApptTs(b);
+          if (isNaN(ta) && isNaN(tb)) return 0;
+          if (isNaN(ta)) return 1;
+          if (isNaN(tb)) return -1;
+          const aUp = ta >= now;
+          const bUp = tb >= now;
+          if (aUp && bUp) return ta - tb;
+          if (aUp !== bUp) return aUp ? -1 : 1;
+          return tb - ta;
+        });
+      case "newest":
+      default:
+        return list.sort((a, b) => getCreatedTs(b) - getCreatedTs(a));
+    }
+  }, [filteredAppointments, sortBy]);
+
+  
   const formatMadeAt = (value) => {
     const d = new Date(value);
     if (isNaN(d.getTime())) return "";
@@ -194,10 +267,27 @@ export default function UpdateandCancelAppointment() {
         )}
       </div>
 
+      {/* Sort filter */}
+      <div className="appt-sort-bar">
+        <label htmlFor="apptSort">{lang === "ar" ? "ترتيب حسب:" : "Sort by:"}</label>
+        <select
+          id="apptSort"
+          className="appt-sort-select"
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value)}
+        >
+          <option value="newest">{lang === "ar" ? "الأحدث حجزًا" : "Newest booked"}</option>
+          <option value="oldest">{lang === "ar" ? "الأقدم حجزًا" : "Oldest booked"}</option>
+          <option value="nearest">{lang === "ar" ? "الموعد الأقرب" : "Nearest appointment"}</option>
+          <option value="priceLow">{lang === "ar" ? "السعر: من الأقل للأعلى" : "Price: low to high"}</option>
+          <option value="priceHigh">{lang === "ar" ? "السعر: من الأعلى للأقل" : "Price: high to low"}</option>
+        </select>
+      </div>
+
       <div className="appointments-list-container">
         {loading && <p style={{ textAlign: "center" }}>{t("loading")}</p>}
 
-        {!loading && filteredAppointments.length === 0 && (
+        {!loading && sortedAppointments.length === 0 && (
           <p style={{ textAlign: "center", marginTop: "20px" }}>
             {searchQuery
               ? lang === "ar"
@@ -207,11 +297,16 @@ export default function UpdateandCancelAppointment() {
           </p>
         )}
 
-        {filteredAppointments.map((appt) => {
-          const allowed = !!phoneOk[appt._id];
+        {sortedAppointments.map((appt) => {
+          const expired = isExpired(appt);
+          const allowed = !expired && !!phoneOk[appt._id];
 
           return (
-            <div key={appt._id} className="form-box appointment-card">
+            <div
+              key={appt._id}
+              className="form-box appointment-card"
+              style={expired ? { opacity: 0.85 } : undefined}
+            >
               <div className="card-header-info">
                 <div className="user-profile-info">
                   <MdAccountCircle size={40} color="#76a37b" />
@@ -222,6 +317,22 @@ export default function UpdateandCancelAppointment() {
                     </span>
                   </div>
                 </div>
+                {expired && (
+                  <span
+                    style={{
+                      background: "#fdecea",
+                      color: "#c62828",
+                      border: "1px solid #c62828",
+                      borderRadius: "20px",
+                      padding: "4px 12px",
+                      fontSize: "14px",
+                      fontWeight: "bold",
+                      alignSelf: "flex-start",
+                    }}
+                  >
+                    {lang === "ar" ? "انتهى الموعد" : "Appointment ended"}
+                  </span>
+                )}
               </div>
 
               <div className="appointment-details-grid">
@@ -270,6 +381,7 @@ export default function UpdateandCancelAppointment() {
               </div>
 
               {/* The customer's permission is taken by phone, outside the website */}
+              {!expired && (
               <label
                 style={{
                   margin: "15px 0",
@@ -295,7 +407,9 @@ export default function UpdateandCancelAppointment() {
                   </div>
                 </div>
               </label>
+              )}
 
+              {!expired && (
               <div className="form-actions card-btns">
                 <button
                   className="save-btn edit-btn"
@@ -314,6 +428,7 @@ export default function UpdateandCancelAppointment() {
                   <FaTimesCircle /> {t("cancel")}
                 </button>
               </div>
+              )}
             </div>
           );
         })}

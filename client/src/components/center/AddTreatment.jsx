@@ -1,6 +1,7 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import "./Center.css";
 import { useNavigate } from "react-router-dom";
+import { FaCheckCircle } from "react-icons/fa";
 import logoImg from "../../assets/logo.png";
 import ScheduleEditor from "./ScheduleEditor";
 import ImagePicker from "./ImagePicker";
@@ -9,6 +10,8 @@ import LocationSelect from "./LocationSelect";
 import CenterShell from "./CenterShell";
 import { useLang } from "./centerLang";
 import { Req, FieldError, validateTreatment, isFormLevelSlotError, scrollToFirstError, } from "./formHelpers";
+
+const SUCCESS_MS = 1800; // how long the success message stays before redirecting
 
 export default function AddTreatment() {
   const navigate = useNavigate();
@@ -27,6 +30,15 @@ export default function AddTreatment() {
   const [workDays, setWorkDays] = useState([0, 1, 2, 3, 4, 6]);
   const [slots, setSlots] = useState([{ start: "09:00", end: "", doctor: "" }]);
   const [errors, setErrors] = useState({}); // field -> translation key
+  const [success, setSuccess] = useState(false);
+  const redirectTimer = useRef(null);
+
+  // clear the redirect timer if the page is left early
+  useEffect(() => {
+    return () => {
+      if (redirectTimer.current) clearTimeout(redirectTimer.current);
+    };
+  }, []);
 
   const err = (field) => (errors[field] ? t(errors[field]) : "");
   const bad = (field) => (errors[field] ? { border: "1px solid #c0392b" } : undefined);
@@ -46,6 +58,7 @@ export default function AddTreatment() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (success) return;
 
     const user = JSON.parse(localStorage.getItem("user"));
     if (!user) {
@@ -77,8 +90,11 @@ export default function AddTreatment() {
       const result = await res.json();
 
       if (result.message === "success") {
-        alert(t("addedOk"));
-        navigate("/center/management");
+        // show the in-page message, then go back to the management page
+        setSuccess(true);
+        redirectTimer.current = setTimeout(() => {
+          navigate("/center/management");
+        }, SUCCESS_MS);
       } else {
         alert(ts(result.message));
       }
@@ -89,6 +105,38 @@ export default function AddTreatment() {
 
   return (
     <CenterShell active="addTreatment">
+      {success && (
+        <div
+          role="status"
+          aria-live="polite"
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0, 0, 0, 0.35)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+          }}
+        >
+          <div
+            style={{
+              background: "#fff",
+              borderRadius: "16px",
+              padding: "30px 40px",
+              textAlign: "center",
+              boxShadow: "0 10px 30px rgba(0, 0, 0, 0.25)",
+              maxWidth: "90%",
+            }}
+          >
+            <FaCheckCircle size={56} color="#2e7d32" />
+            <p style={{ margin: "15px 0 0", fontSize: "20px", fontWeight: "bold", color: "#2e7d32" }}>
+              {t("addedOk")}
+            </p>
+          </div>
+        </div>
+      )}
+
       <img
         src={logoImg}
         alt="HCS Logo"
@@ -188,11 +236,12 @@ export default function AddTreatment() {
         )}
 
         <div className="form-actions" style={{ display: "flex", gap: "15px", marginTop: "10px" }}>
-          <button type="submit" className="save-btn" style={{ flex: 1 }}>{t("add")}</button>
+          <button type="submit" className="save-btn" style={{ flex: 1 }} disabled={success}>{t("add")}</button>
           <button
             type="button"
             className="save-btn cancel-btn"
             style={{ flex: 1 }}
+            disabled={success}
             onClick={() => navigate("/center/management")}
           >
             {t("cancel")}
