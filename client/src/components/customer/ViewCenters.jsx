@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, Circle, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import CustomerLayout from "./CustomerLayout";
@@ -14,10 +14,16 @@ const TX = {
   en: {
     locating: "Finding your location...",
     locGps: "Centers are sorted by distance from your current location.",
-    locIp: "Approximate location (based on your internet connection). Allow location access for better accuracy.",
-    locFailed: "We could not detect your location, so centers are shown without distance.",
+    locGpsAcc: "Centers are sorted by distance from your location (accuracy about {a}). If it is not right, set it manually.",
+    locGpsWeak: "Your device gave a rough location (accuracy about {a}). This is common on laptops. Set your location manually for better results.",
+    locIp: "Approximate location (based on your internet connection). Set your location manually for better results.",
+    locFailed: "We could not detect your location. Set it manually on the map to see the nearest centers.",
+    locManual: "Using the location you selected on the map.",
+    pickHint: "Click on the map to set your location.",
     useMyLocation: "Use my location",
+    setOnMap: "Set my location on the map",
     youAreHere: "You are here",
+    dragHint: "Drag the dot to correct your location.",
     nearest: "Nearest",
     branch: "Branch",
     away: "{d} away",
@@ -30,10 +36,16 @@ const TX = {
   ar: {
     locating: "جارٍ تحديد موقعك...",
     locGps: "المراكز مرتبة حسب قربها من موقعك الحالي.",
-    locIp: "موقع تقريبي (حسب اتصال الإنترنت). فعّل الوصول للموقع للحصول على دقة أعلى.",
-    locFailed: "تعذّر تحديد موقعك، لذلك تظهر المراكز بدون مسافة.",
+    locGpsAcc: "المراكز مرتبة حسب قربها من موقعك (الدقة حوالي {a}). إذا الموقع غير صحيح حدّده يدوياً.",
+    locGpsWeak: "جهازك أعطى موقعاً تقريبياً (الدقة حوالي {a})، وهذا شائع في اللابتوب. حدّد موقعك يدوياً لنتائج أدق.",
+    locIp: "موقع تقريبي (حسب اتصال الإنترنت). حدّد موقعك يدوياً لنتائج أدق.",
+    locFailed: "تعذّر تحديد موقعك. حدّده يدوياً على الخريطة لتشوف أقرب المراكز.",
+    locManual: "يتم استخدام الموقع الذي حددته على الخريطة.",
+    pickHint: "اضغط على الخريطة لتحديد موقعك.",
     useMyLocation: "استخدم موقعي",
+    setOnMap: "حدّد موقعي على الخريطة",
     youAreHere: "أنت هنا",
+    dragHint: "اسحب النقطة لتصحيح موقعك.",
     nearest: "الأقرب",
     branch: "الفرع",
     away: "يبعد {d}",
@@ -113,6 +125,16 @@ function FlyTo({ target }) {
   return null;
 }
 
+// the customer clicks on the map to set his own location
+function PickLocation({ active, onPick }) {
+  useMapEvents({
+    click(event) {
+      if (active) onPick(event.latlng.lat, event.latlng.lng);
+    },
+  });
+  return null;
+}
+
 export default function CustomerCenters() {
   const { t, ts, lang } = useLang();
   const [centers, setCenters] = useState([]);
@@ -120,11 +142,17 @@ export default function CustomerCenters() {
   const [error, setError] = useState("");
 
   // the customer's position: it stays in the browser and is never sent to the server
-  const [userPos, setUserPos] = useState(null); // { lat, lng }
-  const [locStatus, setLocStatus] = useState("locating"); // locating | gps | ip | failed
+  const [userPos, setUserPos] = useState(null); // { lat, lng, accuracy } accuracy in meters
+  const [locStatus, setLocStatus] = useState("locating"); // locating | gps | ip | manual | failed
+  const [pickMode, setPickMode] = useState(false);
   const [flyTarget, setFlyTarget] = useState(null);
+
   const mapBoxRef = useRef(null);
   const mounted = useRef(true);
+  const watchRef = useRef(null);
+  const timerRef = useRef(null);
+  const gotFix = useRef(false);
+  const manualRef = useRef(false);
 
   const tx = (key, vars) => {
     const dict = TX[lang] || TX.en;
@@ -142,12 +170,24 @@ export default function CustomerCenters() {
     return `${km < 10 ? km.toFixed(1) : Math.round(km)} ${tx("km")}`;
   };
 
+  const stopWatch = useCallback(() => {
+    if (watchRef.current !== null && navigator.geolocation) {
+      navigator.geolocation.clearWatch(watchRef.current);
+    }
+    watchRef.current = null;
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  }, []);
+
   useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
+      stopWatch();
     };
-  }, []);
+  }, [stopWatch]);
 
   useEffect(() => {
     fetch("http://localhost:3002/customer/centers")
@@ -166,9 +206,15 @@ export default function CustomerCenters() {
       .finally(() => setLoading(false));
   }, []);
 
-  // 1) the device location (GPS / Wi-Fi) with the customer's permission
+  // 1) the device location with high accuracy (GPS / Wi-Fi), followed for a few seconds
+  //    until it is precise
   // 2) if it is refused or fails: an approximate location from the IP address (free service)
+  // 3) the customer can always set the location by hand on the map
   const requestLocation = useCallback(() => {
+    stopWatch();
+    gotFix.current = false;
+    manualRef.current = false;
+    setPickMode(false);
     setLocStatus("locating");
 
     const ipFallback = async () => {
@@ -181,15 +227,15 @@ export default function CustomerCenters() {
           Number.isFinite(data.latitude) &&
           Number.isFinite(data.longitude)
         ) {
-          if (!mounted.current) return;
-          setUserPos({ lat: data.latitude, lng: data.longitude });
+          if (!mounted.current || manualRef.current) return;
+          setUserPos({ lat: data.latitude, lng: data.longitude, accuracy: 3000 });
           setLocStatus("ip");
           return;
         }
       } catch (e) {
         /* the service is not reachable */
       }
-      if (!mounted.current) return;
+      if (!mounted.current || manualRef.current) return;
       setUserPos(null);
       setLocStatus("failed");
     };
@@ -199,22 +245,41 @@ export default function CustomerCenters() {
       return;
     }
 
-    navigator.geolocation.getCurrentPosition(
+    watchRef.current = navigator.geolocation.watchPosition(
       (pos) => {
-        if (!mounted.current) return;
-        setUserPos({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        if (!mounted.current || manualRef.current) return;
+        gotFix.current = true;
+        const accuracy = Math.round(pos.coords.accuracy || 0);
+        setUserPos({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy });
         setLocStatus("gps");
+        if (accuracy && accuracy <= 50) stopWatch();
       },
       () => {
+        if (gotFix.current) return;
+        stopWatch();
         ipFallback();
       },
-      { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
     );
-  }, []);
+
+    // stop following the position after a while (saves the battery)
+    timerRef.current = setTimeout(() => {
+      stopWatch();
+    }, 20000);
+  }, [stopWatch]);
 
   useEffect(() => {
     requestLocation();
   }, [requestLocation]);
+
+  // the customer chose the location himself (click on the map or drag of the blue dot)
+  const setManualLocation = (lat, lng) => {
+    manualRef.current = true;
+    stopWatch();
+    setPickMode(false);
+    setUserPos({ lat, lng, accuracy: null });
+    setLocStatus("manual");
+  };
 
   // every center with its branches that have a map point, and its nearest branch
   const prepared = useMemo(
@@ -283,10 +348,20 @@ export default function CustomerCenters() {
     if (mapBoxRef.current) mapBoxRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
-  const statusText = tx(
-    { locating: "locating", gps: "locGps", ip: "locIp", failed: "locFailed" }[locStatus]
-  );
-  const statusWarn = locStatus === "ip" || locStatus === "failed";
+  // the text above the map
+  const weakGps = locStatus === "gps" && userPos && userPos.accuracy > 500;
+  let statusText;
+  if (pickMode) statusText = tx("pickHint");
+  else if (locStatus === "locating") statusText = tx("locating");
+  else if (locStatus === "gps") {
+    if (weakGps) statusText = tx("locGpsWeak", { a: formatDistance(userPos.accuracy / 1000) });
+    else if (userPos && userPos.accuracy) statusText = tx("locGpsAcc", { a: formatDistance(userPos.accuracy / 1000) });
+    else statusText = tx("locGps");
+  } else if (locStatus === "ip") statusText = tx("locIp");
+  else if (locStatus === "manual") statusText = tx("locManual");
+  else statusText = tx("locFailed");
+
+  const statusWarn = !pickMode && (locStatus === "ip" || locStatus === "failed" || weakGps);
 
   return (
     <CustomerLayout>
@@ -318,8 +393,11 @@ export default function CustomerCenters() {
           cursor: pointer;
         }
         .cc-retry:hover { background: #3d6b60; }
+        .cc-retry.cc-retry-alt { background: #d6f0de; color: #2f3d32; }
+        .cc-retry.cc-retry-alt:hover { background: #b7c9b2; }
         .customer-page.dark .cc-status { background: rgba(32, 36, 33, 0.95); }
         .customer-page.dark .cc-retry { color: #fff; }
+        .customer-page.dark .cc-retry.cc-retry-alt { color: #2f3d32; }
 
         .cc-map-wrap {
           position: relative;
@@ -334,6 +412,9 @@ export default function CustomerCenters() {
           border: 2px solid rgba(255, 255, 255, 0.7);
           box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
         }
+        .cc-map-wrap.cc-picking { border-color: #1a73e8; }
+        .cc-map-wrap.cc-picking .leaflet-grab,
+        .cc-map-wrap.cc-picking .leaflet-interactive { cursor: crosshair; }
         .cc-map { width: 100%; height: 100%; }
         .cc-map-empty { font-size: 14px; margin: -22px 0 26px; }
 
@@ -368,6 +449,7 @@ export default function CustomerCenters() {
           border: 3px solid #fff;
           box-shadow: 0 0 0 0 rgba(26, 115, 232, 0.55), 0 2px 6px rgba(0, 0, 0, 0.4);
           animation: cc-pulse 2s infinite;
+          cursor: grab;
         }
         @keyframes cc-pulse {
           70% { box-shadow: 0 0 0 16px rgba(26, 115, 232, 0), 0 2px 6px rgba(0, 0, 0, 0.4); }
@@ -446,14 +528,21 @@ export default function CustomerCenters() {
           <>
             <div className={`cc-status${statusWarn ? " cc-status-warn" : ""}`} role="status">
               <span>{statusText}</span>
-              {statusWarn && (
+              {locStatus !== "locating" && !pickMode && (
                 <button type="button" className="cc-retry" onClick={requestLocation}>
                   {tx("useMyLocation")}
                 </button>
               )}
+              <button
+                type="button"
+                className="cc-retry cc-retry-alt"
+                onClick={() => setPickMode((on) => !on)}
+              >
+                {pickMode ? t("cancel") : tx("setOnMap")}
+              </button>
             </div>
 
-            <div className="cc-map-wrap" ref={mapBoxRef}>
+            <div className={`cc-map-wrap${pickMode ? " cc-picking" : ""}`} ref={mapBoxRef}>
               <MapContainer
                 center={MUSCAT_CENTER}
                 zoom={10}
@@ -468,12 +557,33 @@ export default function CustomerCenters() {
                 />
                 <FitToPoints points={focusPoints} fitKey={fitKey} />
                 <FlyTo target={flyTarget} />
+                <PickLocation active={pickMode} onPick={setManualLocation} />
+
+                {userPos && userPos.accuracy > 0 && (
+                  <Circle
+                    center={[userPos.lat, userPos.lng]}
+                    radius={userPos.accuracy}
+                    pathOptions={{ color: "#1a73e8", weight: 1, fillColor: "#1a73e8", fillOpacity: 0.12 }}
+                  />
+                )}
 
                 {userPos && (
-                  <Marker position={[userPos.lat, userPos.lng]} icon={userIcon} zIndexOffset={1000}>
+                  <Marker
+                    position={[userPos.lat, userPos.lng]}
+                    icon={userIcon}
+                    zIndexOffset={1000}
+                    draggable
+                    eventHandlers={{
+                      dragend: (event) => {
+                        const p = event.target.getLatLng();
+                        setManualLocation(p.lat, p.lng);
+                      },
+                    }}
+                  >
                     <Popup>
                       <div className="cc-popup">
                         <strong>{tx("youAreHere")}</strong>
+                        <span>{tx("dragHint")}</span>
                       </div>
                     </Popup>
                   </Marker>
