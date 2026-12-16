@@ -358,6 +358,35 @@ const dict = {
 
     reviewFailed: "Unable to submit review.",
  
+    // Manage booking additional labels
+    reportSystemTitle: "Holistic Center System",
+    sortBy: "Sort by:",
+    newestBooked: "Newest booked",
+    oldestBooked: "Oldest booked",
+    nearestAppointment: "Nearest appointment",
+    priceLowToHigh: "Price: low to high",
+    priceHighToLow: "Price: high to low",
+    noRefundRequest: "No Refund Request",
+    reportTitle: "Booking History Report",
+    customerName: "Customer Name:",
+    reportDate: "Report Date:",
+    totalBookings: "Total Bookings:",
+    reportNumber: "No.",
+    reportCenter: "Center",
+    reportTreatment: "Treatment",
+    reportDateColumn: "Date",
+    reportTime: "Time",
+    reportPrice: "Price (OMR)",
+    reportBookingStatus: "Booking Status",
+    reportRefundStatus: "Refund Status",
+    reportFileName: "HCS-Booking-Report.pdf",
+    requestCancelRefundTitle: "Request Cancel & Refund",
+    bookedSlot: "(Booked)",
+    unableUpdateBooking: "Unable to update booking.",
+    cancelRefundSuccess: "Your cancel & refund request has been submitted successfully.",
+    thankReviewNotice: "Thank you for your review!",
+    appointmentFinished: "This appointment has ended. Editing and refund requests are no longer available.",
+
     // Review page
 
     shareTitle: "Share Your Treatment Experience",
@@ -413,6 +442,7 @@ const dict = {
     noYearBookings: "No bookings found for this year.",
 
     bookings: "Bookings",
+    selectYear: "Select Year",
  
     // Contact center
 
@@ -769,6 +799,36 @@ const dict = {
     thankReview: "شكراً على تقييمك!",
 
     reviewFailed: "تعذّر إرسال التقييم.",
+    appointmentFinished: "انتهى وقت هذا الموعد. لم يعد تعديل الموعد أو طلب استرجاع المبلغ متاحاً.",
+
+    // مفاتي إضافية لإدارة الحجوزات
+    reportSystemTitle: "نظام المراكز الشمولية",
+    sortBy: "الترتيب حسب:",
+    newestBooked: "الأحدث حجزاً",
+    oldestBooked: "الأقدم حجزاً",
+    nearestAppointment: "أقرب موعد",
+    priceLowToHigh: "السعر: من الأقل إلى الأعلى",
+    priceHighToLow: "السعر: من الأعلى إلى الأقل",
+    noRefundRequest: "لا يوجد طلب استرجاع",
+    reportTitle: "تقرير سجل الحجوزات",
+    customerName: "اسم العميل:",
+    reportDate: "تاريخ التقرير:",
+    totalBookings: "إجمالي الحجوزات:",
+    reportNumber: "رقم",
+    reportCenter: "المركز",
+    reportTreatment: "العلاج",
+    reportDateColumn: "التاريخ",
+    reportTime: "الوقت",
+    reportPrice: "السعر (ر.ع)",
+    reportBookingStatus: "حالة الحجز",
+    reportRefundStatus: "حالة الاسترجاع",
+    reportFileName: "HCS-Booking-Report.pdf",
+    requestCancelRefundTitle: "طلب إلغاء واسترجاع",
+    bookedSlot: "(محجوز)",
+    unableUpdateBooking: "تعذّر تعديل الحجز.",
+    cancelRefundSuccess: "تم إرسال طلب الإلغاء والاسترجاع بنجاح.",
+    thankReviewNotice: "شكراً على تقييمك!",
+
  
     // Review page
 
@@ -825,6 +885,7 @@ const dict = {
     noYearBookings: "لا توجد حجوزات في هذه السنة.",
 
     bookings: "الحجوزات",
+    selectYear: "اختر السنة",
  
     // Contact center
 
@@ -909,5 +970,4 @@ export function useLang() {
   return { lang, t, ts, toggleLang, isAr: lang === "ar" };
 
 }
- 
  
