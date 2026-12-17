@@ -2609,6 +2609,10 @@ const FeedbackSchema = new mongoose.Schema(
     customerName: String,
     customerEmail: String,
     treatmentName: String,
+
+    // ids of the customers who liked / disliked this review
+    likes: [{ type: mongoose.Schema.Types.ObjectId, ref: "USER" }],
+    dislikes: [{ type: mongoose.Schema.Types.ObjectId, ref: "USER" }],
   },
   { timestamps: true }
 );
@@ -2697,32 +2701,141 @@ app.post("/feedback", async (req, res) => {
 
 
 
-// Get feedback for one center
+
+
+
 app.get("/feedback/center/:centerId", async (req, res) => {
   try {
     const { centerId } = req.params;
+    const branchName = req.query.branch;
 
     if (!mongoose.isValidObjectId(centerId)) {
-      return res.status(400).json({
-        message: "Invalid center ID",
-      });
+      return res.status(400).json({ message: "Invalid center ID" });
     }
 
+    if (!branchName) {
+      return res.status(400).json({ message: "Branch is required" });
+    }
+
+    // Find the CENTER document
+    const center = await CenterModel.findById(centerId);
+
+    if (!center) {
+      return res.status(404).json({ message: "Center not found" });
+    }
+
+    // Find the linked USER account
+    const user = await findCenterUser(center);
+
+    if (!user) {
+      return res.json({ message: "success", feedbacks: [] });
+    }
+
+    // Make sure the branch belongs to this center
+    const branchExists = user.locations?.some(
+      (location) => location.name === branchName
+    );
+
+    if (!branchExists) {
+      return res.status(404).json({ message: "Branch not found" });
+    }
+
+    // Find treatments belonging to the selected branch
+    const treatments = await TreatmentModel.find({
+      centerId: user._id,
+      location: branchName,
+    }).select("_id");
+
+    const treatmentIds = treatments.map((t) => t._id);
+
+    // Find bookings made for those treatments
+    const bookings = await BookingModel.find({
+      centerId: user._id,
+      treatmentId: { $in: treatmentIds },
+    }).select("_id");
+
+    const bookingIds = bookings.map((b) => b._id);
+
+    // Get only reviews belonging to those bookings
     const feedbacks = await FeedbackModel.find({
-      centerId,
+      centerId: user._id,
+      bookingId: { $in: bookingIds },
     }).sort({ createdAt: -1 });
 
     res.json({
       message: "success",
       feedbacks,
     });
+
   } catch (error) {
-    console.error("Get Feedback Error:", error);
+    console.error("Error loading center reviews:", error);
+
     res.status(500).json({
-      message: "Failed to load feedback",
+      message: "Failed to load center reviews",
     });
   }
 });
+
+  
+
+
+
+ // Like / Dislike a review
+app.put("/feedback/:id/react", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { userId, reaction } = req.body;
+
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ message: "Invalid review ID" });
+    }
+
+    if (!mongoose.isValidObjectId(userId)) {
+      return res.status(400).json({ message: "Invalid user ID" });
+    }
+
+    if (!["like", "dislike", "none"].includes(reaction)) {
+      return res.status(400).json({ message: "Invalid reaction" });
+    }
+
+    const review = await FeedbackModel.findById(id);
+
+    if (!review) {
+      return res.status(404).json({ message: "Review not found" });
+    }
+
+    const customer = await UserModel.findById(userId);
+
+    if (!customer || customer.role !== "customer") {
+      return res.status(403).json({ message: "Customer not found" });
+    }
+
+    // Remove the customer's previous reaction first
+    review.likes.pull(userId);
+    review.dislikes.pull(userId);
+
+    // Apply the new reaction
+    if (reaction === "like") {
+      review.likes.addToSet(userId);
+    } else if (reaction === "dislike") {
+      review.dislikes.addToSet(userId);
+    }
+
+    await review.save();
+
+    res.json({
+      message: "success",
+      likes: review.likes,
+      dislikes: review.dislikes,
+    });
+  } catch (error) {
+    console.error("Review reaction error:", error);
+    res.status(500).json({
+      message: "Failed to save reaction",
+    });
+  }
+});
+
 
 
 
