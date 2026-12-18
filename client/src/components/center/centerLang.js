@@ -88,6 +88,9 @@ const dict = {
     centerManagement: "Center Treatment Management",
     myTreatments: "Treatment",
     noTreatments: "No treatments yet.",
+    branchTreatmentsCount: "{n} treatment(s)",
+    noTreatmentsInBranch: "No treatments in this branch yet.",
+    minShort: "min",
     addNewTreatment: "Treatment Management",
     confirmDelete: 'Are you sure you want to delete "{name}"?',
 
@@ -360,6 +363,9 @@ const dict = {
     centerManagement: "إدارة علاجات المركز",
     myTreatments: "العلاجات",
     noTreatments: "لا توجد علاجات بعد.",
+    branchTreatmentsCount: "{n} علاج",
+    noTreatmentsInBranch: "لا توجد علاجات في هذا الفرع بعد.",
+    minShort: "د",
     addNewTreatment: "إدارة العلاجات",
     confirmDelete: 'هل أنت متأكد من حذف "{name}"؟',
 

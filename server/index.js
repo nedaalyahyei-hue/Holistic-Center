@@ -2030,6 +2030,25 @@ BookingSchema.index(
 
 const BookingModel = mongoose.model("BOOKING", BookingSchema, "BOOKING");
 
+// A customer can have only ONE active booking per day (any center, any treatment).
+// Cancelled bookings are not counted. The email is compared without caring about letter case.
+const SAME_DAY_MESSAGE = "You already have another booking on this day.";
+const SAME_DAY_MESSAGE_CENTER = "The customer already has another booking on this day.";
+
+async function customerHasBookingOnDate(customerEmail, date, excludeBookingId) {
+  const email = String(customerEmail || "").trim();
+  if (!email || !date) return false;
+
+  const filter = {
+    customerEmail: new RegExp(`^${escapeRegex(email)}$`, "i"),
+    date,
+    status: { $ne: "cancelled" },
+  };
+  if (excludeBookingId) filter._id = { $ne: excludeBookingId };
+
+  return !!(await BookingModel.exists(filter));
+}
+
 // Get all bookings of one center
 app.get("/bookings/center/:centerId", async (req, res) => {
   try {
@@ -2130,6 +2149,10 @@ app.post("/bookings", async (req, res) => {
         });
       }
 
+      if (await customerHasBookingOnDate(req.body.customerEmail, req.body.date)) {
+        return res.send({ message: SAME_DAY_MESSAGE });
+      }
+
       const booking = new BookingModel(req.body);
       await booking.save();
       return res.send({ message: "success", booking });
@@ -2156,19 +2179,9 @@ app.post("/bookings", async (req, res) => {
       return res.send({ message: "The center is closed on this day" });
     }
 
-    // Check customer booking time conflict
-    const customerConflict = await BookingModel.findOne({
-      customerEmail: req.body.customerEmail,
-      date: date,
-      status: { $ne: "cancelled" },
-      slotStart: { $lt: slot.end },
-      slotEnd: { $gt: slot.start },
-    });
-
-    if (customerConflict) {
-      return res.send({
-        message: "You already have another booking at this time.",
-      });
+    // The same customer cannot have two bookings on the same day
+    if (await customerHasBookingOnDate(req.body.customerEmail, date)) {
+      return res.send({ message: SAME_DAY_MESSAGE });
     }
 
     const booking = new BookingModel({
@@ -2194,6 +2207,9 @@ app.post("/bookings", async (req, res) => {
     res.send({ message: "Add Booking Error: " + error.message });
   }
 });
+
+   
+
 
 
 // Customer edits booking date and time
@@ -2255,21 +2271,12 @@ app.put("/bookings/:id/customer-edit", async (req, res) => {
       });
     }
 
-    // Check customer booking time conflict
-    const customerConflict = await BookingModel.findOne({
-      _id: { $ne: booking._id },
-      customerEmail: booking.customerEmail,
-      date: date,
-      status: { $ne: "cancelled" },
-      slotStart: { $lt: slot.end },
-      slotEnd: { $gt: slot.start },
-    });
-
-    if (customerConflict) {
-      return res.status(409).json({
-        message: "You already have another booking at this time.",
-      });
+        // The same customer cannot have two bookings on the same day
+    // (the booking that is being edited is not counted)
+    if (await customerHasBookingOnDate(booking.customerEmail, date, booking._id)) {
+      return res.status(409).json({ message: SAME_DAY_MESSAGE });
     }
+
     booking.date = date;
     booking.time = slot.start;
     booking.slotStart = slot.start;
@@ -2523,23 +2530,12 @@ app.put("/bookings/:id/date", async (req, res) => {
       return res.send({ message: "Cannot change the time for this booking" });
     }
 
-    // Check whether this customer has another booking overlapping the new slot.
-    // Exclude the booking being edited so it never conflicts with itself.
-    if (newSlotStart && newSlotEnd && booking.customerEmail) {
-      const customerConflict = await BookingModel.findOne({
-        _id: { $ne: booking._id },
-        customerEmail: booking.customerEmail,
-        date: newDate,
-        status: { $ne: "cancelled" },
-        slotStart: { $lt: newSlotEnd },
-        slotEnd: { $gt: newSlotStart },
-      }).select("_id");
-
-      if (customerConflict) {
-        return res.send({
-          message: "The customer already has another booking at this time.",
-        });
-      }
+        // The customer cannot have two bookings on the same day (this booking is not counted)
+    if (
+      booking.customerEmail &&
+      (await customerHasBookingOnDate(booking.customerEmail, newDate, booking._id))
+    ) {
+      return res.send({ message: SAME_DAY_MESSAGE_CENTER });
     }
 
     // Update date and all slot details together.
@@ -2776,11 +2772,11 @@ app.get("/feedback/center/:centerId", async (req, res) => {
   }
 });
 
-  
 
 
 
- // Like / Dislike a review
+
+// Like / Dislike a review
 app.put("/feedback/:id/react", async (req, res) => {
   try {
     const { id } = req.params;
