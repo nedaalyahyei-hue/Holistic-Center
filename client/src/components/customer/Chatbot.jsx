@@ -15,7 +15,6 @@ export default function Chatbot() {
   const [loading, setLoading] = useState(false);
   const bottomRef = useRef(null);
  
-  const quickQuestions = ["q1", "q2", "q3", "q4"].map((key) => t(key));
   const textOf = (m) => (m.isGreeting ? t("greeting") : m.content);
  
   useEffect(() => {
@@ -92,13 +91,6 @@ export default function Chatbot() {
 </button>
 </div>
  
-        <div className="quick-questions">
-          {quickQuestions.map((q, index) => (
-<button key={index} type="button" onClick={() => ask(q)}>
-              {q}
-</button>
-          ))}
-</div>
 </div>
 </CustomerLayout>
   );

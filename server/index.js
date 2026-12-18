@@ -6,6 +6,8 @@ import nodemailer from "nodemailer";
 import crypto from "crypto";
 import dotenv from "dotenv";
 import dns from "dns";
+import { PDFParse } from "pdf-parse";
+import fs from "node:fs/promises";
 
 dotenv.config();
 
@@ -3323,206 +3325,116 @@ app.get("/customer/centers/:centerId/treatments", async (req, res) => {
   }
 });
 
-// ================= AI Chatbot (Gemini) =================
-const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+// ================= Chatbot Knowledge Base =================
 
-// The rules of the website. When the logic of the website changes, update this text only.
-const SITE_RULES = `
-HCS (Holistic Centers) is a website in Oman (Muscat) for booking traditional / holistic medicine treatments.
-There are 3 roles: customer, center, admin. All prices are in OMR.
+async function readKnowledgePDF() {
+  const buffer = await fs.readFile(
+    new URL("./knowledge/HCS_Knowledge.pdf", import.meta.url)
+  );
 
-REGISTRATION AND LOGIN
-- A customer registers with username, email, phone and password. An email is sent with "Yes, Confirm" / "No, Reject" links (valid 24 hours). The customer cannot log in before confirming the email.
-- Forgot password: from the login page enter your email, a 6-digit code is sent by email (valid 15 minutes), then set a new password.
-- Centers join the platform by sending a "Request to Join" (center name, email, phone, CR number) to HCS support. A center can be blocked by the admin and a blocked center cannot log in.
+  const parser = new PDFParse({ data: buffer });
 
-BOOKING
-- The customer chooses a center, then a treatment, then an available date and time slot. Every slot has its own doctor.
-- A booking is not possible on a past date, on a day the treatment is closed (each treatment has its own working days, Friday is usually off), on a slot that is already booked, or at a time that overlaps another booking of the same customer.
-- The customer can change the date and time slot of their own booking from the booking history (same checks apply). The center can also change the date or cancel a booking after getting the customer's permission by phone.
-- There is no feature to move a booking to another center.
-
-REFUND
-- From the booking history the customer sends a refund request with a reason. Only one refund request is allowed per booking.
-- The center approves or rejects it. If approved: the booking is cancelled, the time slot becomes free again, the customer gets a notification in the system and an email, and the booking amount is refunded. If rejected: the booking stays confirmed and the customer is notified.
-
-REVIEWS
-- After a booking the customer can leave a rating from 1 to 5 with a comment. Only one review per booking.
-
-PROFILE
-- A customer can edit the phone number and the password (current password is required, the new password must be at least 8 characters). Username and email cannot be edited.
-
-CONTACT
-- A customer can send messages to the admin from the contact page.
-`;
-
-let knowledgeCache = { text: "", at: 0 };
-
-// Live data from the database (centers, treatments, doctors). Refreshed every 30 seconds.
-async function buildLiveKnowledge() {
-  if (knowledgeCache.text && Date.now() - knowledgeCache.at < 30000) return knowledgeCache.text;
-
-  const lines = [];
-
-  const master = await TreatmentModel.find({ isMaster: true }).select("name").lean();
-  lines.push("TREATMENT TYPES OFFERED ON THE PLATFORM: " + (master.map((m) => m.name).join(", ") || "none"));
-
-  const centers = await CenterModel.find({}).select("centerName phone email").lean();
-
-  for (const center of centers) {
-    const user = await findCenterUser(center);
-    if (!user || user.isBlocked) continue;
-
-    const treatments = await TreatmentModel.find({
-      centerId: user._id,
-      "slots.0": { $exists: true },
-    }).select("-image").lean(); // the image is huge text: never send it
-
-    const doctors = await DoctorModel.find({
-      centerId: user._id,
-      isActive: { $ne: false },
-    }).lean();
-
-    const branches = (user.locations || []).map((l) => l.name).join(", ") || "not set";
-    const docMap = new Map((user.locations || []).map((l) => [String(l._id), l.name]));
-
-    lines.push(`\nCENTER: ${center.centerName} | phone: ${user.phone || center.phone || "-"} | branches: ${branches}`);
-    if (user.description) lines.push(`About: ${String(user.description).slice(0, 300)}`);
-
-    lines.push(
-      "Doctors: " +
-      (doctors.map((d) => `${d.name} (${d.specialty || "-"}${d.locationId ? ", " + (docMap.get(String(d.locationId)) || "") : ""})`).join("; ") || "none")
-    );
-
-    for (const t of treatments) {
-      const days = (t.workDays || []).map((d) => DAY_NAMES[d]).join(", ");
-      const slots = [...(t.slots || [])]
-        .sort((a, b) => a.start.localeCompare(b.start))
-        .map((s) => `${s.start}-${s.end} (${s.doctor})`)
-        .join(", ");
-      lines.push(
-        `- Treatment: ${t.name} | category: ${t.category || "-"} | price: ${t.price} OMR | duration: ${t.duration} min | location: ${t.location || "-"} | open days: ${days}`
-      );
-      if (t.description) lines.push(`  Description: ${String(t.description).slice(0, 250)}`);
-      lines.push(`  Daily slots: ${slots}`);
-    }
+  try {
+    const result = await parser.getText();
+    return result.text;
+  } finally {
+    await parser.destroy();
   }
-
-  knowledgeCache = { text: lines.join("\n"), at: Date.now() };
-  return knowledgeCache.text;
 }
 
-// The bookings of the customer who is chatting (so the bot can answer "when is my appointment?")
-async function customerBookingsText(email) {
-  if (typeof email !== "string" || !email.trim()) return "";
-  const bookings = await BookingModel.find({ customerEmail: email.trim() })
-    .sort({ date: -1 })
-    .limit(10)
-    .lean();
-  if (!bookings.length) return "This customer has no bookings yet.";
-  return bookings
-    .map((b) => `- ${b.treatmentName} | ${b.date} ${b.slotStart || b.time || ""} | doctor: ${b.doctor || "-"} | ${b.price} OMR | status: ${b.status}`)
-    .join("\n");
+async function loadKnowledge() {
+  const text = (await readKnowledgePDF())
+  .replace(/HCS\s*•\s*Review draft\s*\|\s*\d+/gi, "")
+  .replace(/--\s*\d+\s*of\s*\d+\s*--/gi, "")
+  .replace(/^\s*0[1-8]\s*•.*$/gm, "");
+
+  const entries = text.split(/FAQ\s+\d+/).slice(1);
+
+  return entries.map((entry) => {
+    const lines = entry
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean);
+
+    return {
+      questionAr: lines[0],
+      answerAr: lines[1],
+      questionEn: lines[2],
+      answerEn: lines.slice(3).join(" ")
+    };
+  });
 }
 
-// simple limit so nobody can spam the AI (15 questions per minute per IP)
-const chatHits = new Map();
-function chatLimited(ip) {
-  const now = Date.now();
-  const hits = (chatHits.get(ip) || []).filter((t) => now - t < 60000);
-  hits.push(now);
-  chatHits.set(ip, hits);
-  return hits.length > 15;
+function normalizeText(text) {
+  return text
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[\u064B-\u065F\u0640]/g, "")
+    .replace(/[أإآ]/g, "ا")
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function calculateSimilarity(question, input) {
+  const words = new Set(normalizeText(question).split(" "));
+  const inputWords = new Set(normalizeText(input).split(" "));
+
+  const common = [...words].filter(
+    (word) => inputWords.has(word)
+  );
+
+  return common.length / new Set([...words, ...inputWords]).size;
 }
 
 app.post("/chatbot", async (req, res) => {
   try {
-    if (!process.env.GEMINI_API_KEY || !process.env.GEMINI_MODEL) {
-      return res.send({ message: "Chatbot is not configured" });
-    }
-    if (chatLimited(req.ip)) return res.send({ message: "Too many questions. Please wait a minute." });
+    const { messages } = req.body;
 
-    const { messages, customerEmail } = req.body;
-    if (!Array.isArray(messages) || messages.length === 0) return res.send({ message: "Invalid message" });
+    const question = messages?.at(-1)?.content?.trim();
 
-    // last 12 messages only, each one limited in length
-    const history = messages
-      .slice(-12)
-      .map((m) => ({
-        role: m?.role === "assistant" ? "assistant" : "user",
-        content: String(m?.content ?? "").slice(0, 1000).trim(),
-      }))
-      .filter((m) => m.content);
-
-    while (history.length && history[0].role !== "user") history.shift();
-    if (!history.length || history[history.length - 1].role !== "user") {
+    if (!question) {
       return res.send({ message: "Invalid message" });
     }
 
-    const live = await buildLiveKnowledge();
-    const mine = await customerBookingsText(customerEmail);
+    const knowledge = await loadKnowledge();
+    const isArabic = /[\u0600-\u06FF]/.test(question);
 
-    const system = `You are the assistant of the HCS website. Today is ${new Date().toISOString().slice(0, 10)}.
+    let bestMatch = null;
+    let bestScore = 0;
 
-Rules for answering:
-- Reply in the same language as the customer (Arabic or English). Be short, clear and friendly.
-- Answer only questions about the HCS website: how it works, centers, treatments, prices, doctors, available times, bookings, refunds, profile. For anything else, politely say you can only help with HCS.
-- Use ONLY the information below. Never invent prices, times, centers, policies or features. If the information is not below (for example how payment works), say you are not sure and suggest contacting the admin from the contact page.
-- You cannot book, cancel or refund for the customer. Explain the steps they can do on the website.
-- Never give information about other customers.
-- If asked who you are, say you are the HCS assistant (an AI assistant).
+    for (const item of knowledge) {
+      const score = calculateSimilarity(
+        isArabic ? item.questionAr : item.questionEn,
+        question
+      );
 
-=== HOW THE WEBSITE WORKS ===
-${SITE_RULES}
-
-=== CURRENT DATA FROM THE WEBSITE (live) ===
-${live}
-
-=== BOOKINGS OF THE CUSTOMER WHO IS CHATTING ===
-${mine || "Not logged in."}`;
-
-    const r = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_MODEL}:generateContent`,
-      {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-goog-api-key": process.env.GEMINI_API_KEY,
-        },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: system }] },
-          contents: history.map((m) => ({
-            role: m.role === "assistant" ? "model" : "user",
-            parts: [{ text: m.content }],
-          })),
-          generationConfig: { maxOutputTokens: 1000 },
-        }),
+      if (score > bestScore) {
+        bestScore = score;
+        bestMatch = item;
       }
-    );
-
-    const data = await r.json();
-    if (!r.ok) {
-      console.error("Chatbot API Error:", JSON.stringify(data));
-      return res.send({ message: "Chatbot is not available now" });
     }
 
-    const reply = (data.candidates?.[0]?.content?.parts || [])
-      .map((p) => p.text || "")
-      .join("\n")
-      .trim();
+    let reply;
 
-    if (!reply) {
-      console.error("Chatbot empty reply:", JSON.stringify(data));
-      return res.send({ message: "Chatbot is not available now" });
+    if (bestMatch && bestScore >= 0.5) {
+      reply = isArabic
+        ? bestMatch.answerAr
+        : bestMatch.answerEn;
+    } else {
+      reply = isArabic
+        ? "عذراً، لم أجد إجابة مؤكدة لسؤالك. يمكنني مساعدتك في استفسارات نظام HCS والطب التقليدي والتكميلي."
+        : "Sorry, I could not find a confirmed answer. I can help with HCS and traditional or complementary medicine.";
     }
 
     res.send({ message: "success", reply });
+
   } catch (error) {
     console.error("Chatbot Error:", error);
-    res.send({ message: "Chatbot Error: " + error.message });
+    res.send({ message: "Chatbot Error" });
   }
 });
-
+  
 // Error handler: always answer with JSON (a request that is too big gets a clear message)
 app.use((err, req, res, next) => {
   if (err && err.type === "entity.too.large") {
