@@ -104,68 +104,116 @@ export default function CenterManagement() {
   return (
     <CenterShell active="management">
       <style>{`
+        /* the angle of the colors that turn around the box */
+        @property --cm-angle {
+          syntax: "<angle>";
+          initial-value: 0deg;
+          inherits: true;
+        }
+
         .cm-grid {
           display: grid;
           grid-template-columns: repeat(auto-fit, minmax(min(310px, 100%), 1fr));
-          gap: 24px;
+          gap: 28px;
           width: 100%;
-          max-width: 1100px;
+          max-width: 1150px;
           margin: 0 auto 10px;
+          padding: 30px; /* room for the light around the boxes */
+          box-sizing: border-box;
           align-items: start;
         }
 
-        /* one box per branch */
-        .cm-grid > .cm-branch {
+        /* wrapper of one branch: it lifts / dims, and holds the light + the box */
+        .cm-branch {
+          --cm-radius: 16px; /* change it if the radius of your box is different */
           position: relative;
           isolation: isolate;
+          transition:
+            transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+            opacity 0.35s ease,
+            filter 0.35s ease;
+        }
+
+        /* the box itself is always above the light, so the light only shows from behind it */
+        .cm-branch > .cm-box {
+          position: relative;
+          z-index: 1;
           width: 100%;
           max-width: none;
           margin: 0;
-          overflow: visible;
-          transition:
-            transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
-            opacity 0.3s ease,
-            filter 0.3s ease,
-            box-shadow 0.3s ease;
-        }
-        .cm-grid > .cm-branch > .box-header {
-          border-top-left-radius: inherit;
-          border-top-right-radius: inherit;
+          box-sizing: border-box;
+          transition: box-shadow 0.35s ease;
         }
 
-        /* the light behind the box */
-        .cm-grid > .cm-branch::before {
+        /* ===== the light behind the box ===== */
+        .cm-glow {
+          position: absolute;
+          z-index: 0;
+          inset: -3px;
+          border-radius: calc(var(--cm-radius) + 3px);
+          opacity: 0;
+          pointer-events: none;
+          transition: opacity 0.35s ease;
+          animation: cm-spin 6s linear infinite;
+        }
+
+        /* soft blurred light: the part inside the box is cut out, so it never shows inside */
+        .cm-glow::before {
           content: "";
           position: absolute;
-          inset: -4px;
-          z-index: -1;
-          border-radius: 22px;
-          background: linear-gradient(135deg, #79a99d, #76a37b 55%, #b7d9b0);
+          inset: -11px;
+          padding: 14px;
+          border-radius: calc(var(--cm-radius) + 14px);
+          background: conic-gradient(
+            from var(--cm-angle),
+            #79a99d, #b7e8c0, #7fd6c2, #76a37b, #d6f5c9, #79a99d
+          );
           filter: blur(22px);
-          opacity: 0;
-          transform: scale(0.96);
-          pointer-events: none;
-          transition: opacity 0.3s ease, transform 0.3s ease;
+          animation: cm-pulse 2.6s ease-in-out infinite alternate;
+          -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+          -webkit-mask-composite: xor;
+          mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+          mask-composite: exclude;
         }
 
-        /* the box under the mouse: lifts and glows */
-        .cm-grid > .cm-branch.cm-active {
-          z-index: 2;
-          transform: translateY(-8px);
-          box-shadow:
-            0 0 0 1px rgba(118, 163, 123, 0.65),
-            0 22px 44px rgba(118, 163, 123, 0.35);
+        /* thin bright border that turns around the box */
+        .cm-glow::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          padding: 3px;
+          border-radius: inherit;
+          background: conic-gradient(
+            from var(--cm-angle),
+            #79a99d, #d6f5c9, #7fd6c2, #76a37b, #b7e8c0, #79a99d
+          );
+          -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+          -webkit-mask-composite: xor;
+          mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+          mask-composite: exclude;
         }
-        .cm-grid > .cm-branch.cm-active::before {
-          opacity: 0.7;
-          transform: scale(1.02);
+
+        /* the box under the mouse: lifts and the light appears from behind it */
+        .cm-branch.cm-active {
+          z-index: 2;
+          transform: translateY(-10px) scale(1.012);
+        }
+        .cm-branch.cm-active .cm-glow { opacity: 1; }
+        .cm-branch.cm-active > .cm-box {
+          box-shadow: 0 30px 46px -22px rgba(20, 40, 30, 0.45);
         }
 
         /* the other boxes become dimmer */
-        .cm-grid > .cm-branch.cm-dim {
-          opacity: 0.5;
-          filter: saturate(0.55) brightness(0.92);
-          transform: scale(0.985);
+        .cm-branch.cm-dim {
+          opacity: 0.42;
+          filter: saturate(0.5) brightness(0.9);
+          transform: scale(0.975);
+        }
+
+        @keyframes cm-spin { to { --cm-angle: 360deg; } }
+        @keyframes cm-pulse {
+          from { opacity: 0.6; filter: blur(16px); }
+          to { opacity: 1; filter: blur(28px); }
         }
 
         .cm-header {
@@ -207,12 +255,17 @@ export default function CenterManagement() {
         }
 
         @media (prefers-reduced-motion: reduce) {
-          .cm-grid > .cm-branch,
-          .cm-grid > .cm-branch::before {
+          .cm-branch,
+          .cm-branch > .cm-box,
+          .cm-glow {
             transition: none;
           }
-          .cm-grid > .cm-branch.cm-active,
-          .cm-grid > .cm-branch.cm-dim {
+          .cm-glow,
+          .cm-glow::before {
+            animation: none;
+          }
+          .cm-branch.cm-active,
+          .cm-branch.cm-dim {
             transform: none;
           }
         }
@@ -239,7 +292,7 @@ export default function CenterManagement() {
           return (
             <div
               key={group.key}
-              className={`categories-box cm-branch${state}`}
+              className={`cm-branch${state}`}
               onMouseEnter={() => setHovered(group.key)}
               onMouseLeave={() => setHovered("")}
               onFocus={() => setHovered(group.key)}
@@ -247,45 +300,50 @@ export default function CenterManagement() {
                 if (!e.currentTarget.contains(e.relatedTarget)) setHovered("");
               }}
             >
-              <div className="box-header cm-header">
-                <span className="cm-branch-name">
-                  {group.isNone ? t("noBranch") : `📍 ${group.name}`}
-                </span>
-                <span className="cm-count">
-                  {t("branchTreatmentsCount", { n: group.items.length })}
-                </span>
-              </div>
+              {/* the light behind the box */}
+              <span className="cm-glow" aria-hidden="true"></span>
 
-              {group.items.length === 0 && (
-                <p className="cm-empty">{t("noTreatmentsInBranch")}</p>
-              )}
-
-              {group.items.map((tr) => (
-                <div key={tr._id} className="category-row">
-                  <div className="cm-info">
-                    <span className="category-name">{tr.name}</span>
-                    {tr.price !== undefined && tr.price !== null && (
-                      <small className="cm-meta">
-                        {tr.price} {t("omr")}
-                        {tr.duration ? ` · ${tr.duration} ${t("minShort")}` : ""}
-                      </small>
-                    )}
-                  </div>
-                  <div className="action-buttons">
-                    <button
-                      className="btn-dark"
-                      onClick={() =>
-                        navigate("/center/edit-treatment", { state: { treatment: tr } })
-                      }
-                    >
-                      {t("edit")}
-                    </button>
-                    <button className="btn-dark delete-btn" onClick={() => handleDelete(tr)}>
-                      {t("delete")}
-                    </button>
-                  </div>
+              <div className="categories-box cm-box">
+                <div className="box-header cm-header">
+                  <span className="cm-branch-name">
+                    {group.isNone ? t("noBranch") : `📍 ${group.name}`}
+                  </span>
+                  <span className="cm-count">
+                    {t("branchTreatmentsCount", { n: group.items.length })}
+                  </span>
                 </div>
-              ))}
+
+                {group.items.length === 0 && (
+                  <p className="cm-empty">{t("noTreatmentsInBranch")}</p>
+                )}
+
+                {group.items.map((tr) => (
+                  <div key={tr._id} className="category-row">
+                    <div className="cm-info">
+                      <span className="category-name">{tr.name}</span>
+                      {tr.price !== undefined && tr.price !== null && (
+                        <small className="cm-meta">
+                          {tr.price} {t("omr")}
+                          {tr.duration ? ` · ${tr.duration} ${t("minShort")}` : ""}
+                        </small>
+                      )}
+                    </div>
+                    <div className="action-buttons">
+                      <button
+                        className="btn-dark"
+                        onClick={() =>
+                          navigate("/center/edit-treatment", { state: { treatment: tr } })
+                        }
+                      >
+                        {t("edit")}
+                      </button>
+                      <button className="btn-dark delete-btn" onClick={() => handleDelete(tr)}>
+                        {t("delete")}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           );
         })}
