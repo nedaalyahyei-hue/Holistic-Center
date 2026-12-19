@@ -9,11 +9,13 @@ import { useLang } from "./customerLang";
 export default function TreatmentBooking() {
   const navigate = useNavigate();
   const { treatmentId } = useParams();
-  const { t } = useLang();
+  const { t, ts } = useLang();
 
   const [treatment, setTreatment] = useState(null);
   const [availableSlots, setAvailableSlots] = useState([]);
   const [selectedSlot, setSelectedSlot] = useState(null);
+  const [error, setError] = useState("");
+  const [checking, setChecking] = useState(false);
 
   const today = new Date();
   const [month, setMonth] = useState(today.getMonth());
@@ -95,11 +97,51 @@ export default function TreatmentBooking() {
     return date < tomorrowStart || !treatment?.workDays?.includes(date.getDay());
   }
 
-  function confirmBooking() {
+  async function confirmBooking() {
+  if (checking || !selectedDay || !selectedSlot) return;
+
+  setError("");
+  setChecking(true);
+
+  try {
+    const centerId = treatment?.centerId?._id || treatment?.centerId;
+
+    if (!centerId) {
+      setError("missingCenter");
+      return;
+    }
+
+    const response = await fetch(
+      `http://localhost:3002/center/${centerId}`
+    );
+
+    const data = await response.json();
+
+    if (!response.ok || data.message !== "success" || !data.center) {
+      setError("checkFailed");
+      return;
+    }
+
+    if (data.center.isBlocked === true) {
+      setError("centerBlocked");
+      return;
+    }
+
     navigate("/customer/booking-confirmation", {
-      state: { treatment, treatmentId, date: formatDate(), slotStart: selectedSlot },
+      state: {
+        treatment,
+        treatmentId,
+        date: formatDate(),
+        slotStart: selectedSlot,
+      },
     });
+
+  } catch (error) {
+    setError("checkFailed");
+  } finally {
+    setChecking(false);
   }
+}
 
   const calendarDays = [];
 
@@ -176,12 +218,12 @@ export default function TreatmentBooking() {
                       style={
                         slot.booked
                           ? {
-                              backgroundColor: "#e0e0e0",
-                              color: "#888",
-                              borderColor: "#ccc",
-                              cursor: "not-allowed",
-                              opacity: 0.7,
-                            }
+                            backgroundColor: "#e0e0e0",
+                            color: "#888",
+                            borderColor: "#ccc",
+                            cursor: "not-allowed",
+                            opacity: 0.7,
+                          }
                           : {}
                       }
                       title={t(slot.booked ? "alreadyBooked" : "available")}
@@ -197,9 +239,20 @@ export default function TreatmentBooking() {
           </div>
         </div>
 
-        <button className="booking-btn" onClick={confirmBooking} disabled={!selectedDay || !selectedSlot}>
-          {t("confirmBooking")}
-        </button>
+        {error && (
+  <div className="booking-error-alert" role="alert">
+    <span className="booking-error-icon">⚠</span>
+    <span>{ts(t(error))}</span>
+  </div>
+)}
+
+<button
+  className="booking-btn"
+  onClick={confirmBooking}
+  disabled={!selectedDay || !selectedSlot || checking}
+>
+  {t(checking ? "confirming" : "confirmBooking")}
+</button>
 
         <button className="booking-btn" onClick={() => navigate(-1)}>
           {t("back")}

@@ -2483,3 +2483,17 @@ box-shadow: 0 4px 12px rgba(0,0,0,0.15);
   direction: ltr;
   text-align: right;
 }
+
+.booking-error-alert {
+  color: #c62828;
+  font-size: 15px;
+  font-weight: bold;
+  text-align: center;
+  margin: 10px auto;
+}
+
+.booking-error-icon {
+  color: #c62828;
+  font-size: 18px;
+  margin-inline-end: 8px;
+}
