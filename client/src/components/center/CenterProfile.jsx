@@ -53,6 +53,35 @@ const locationsProblem = (rows) => {
   return "";
 };
 
+// reads a dropped picture and shrinks it so the biggest side is at most maxSide
+const MAX_DROP_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
+
+const resizeImageFile = (file, maxSide = 500) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("read failed"));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("bad image"));
+      img.onload = () => {
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        // white background so transparent pictures do not turn black
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL("image/jpeg", 0.85));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
 export default function CenterProfile() {
   const navigate = useNavigate();
   const { t, ts, lang } = useLang();
@@ -77,6 +106,7 @@ export default function CenterProfile() {
   const [phoneError, setPhoneError] = useState("");
   const [locError, setLocError] = useState(""); // translation key
   const [toast, setToast] = useState({ text: "", type: "success" });
+  const [dragOver, setDragOver] = useState(false);
 
   // what is saved in the database right now
   const savedData = useRef({ phone: "", image: "", description: "", locations: [] });
@@ -156,6 +186,53 @@ export default function CenterProfile() {
   };
 
   const handlePhoneBlur = () => setPhoneError(phoneKey(center.phone));
+
+  // ---- drag and drop for the center picture ----
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    if (loaded && !dragOver) setDragOver(true);
+  };
+
+  const handleDragLeave = (e) => {
+    // ignore leave events that come from moving over a child element
+    if (e.currentTarget.contains(e.relatedTarget)) return;
+    setDragOver(false);
+  };
+
+  const handleDrop = async (e) => {
+    e.preventDefault();
+    setDragOver(false);
+    if (!loaded) return;
+
+    const ar = lang === "ar";
+    const file = e.dataTransfer?.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      setToast({
+        text: ar ? "الملف لازم يكون صورة" : "The file must be an image",
+        type: "error",
+      });
+      return;
+    }
+    if (file.size > MAX_DROP_FILE_SIZE) {
+      setToast({
+        text: ar ? "حجم الصورة كبير (الحد 10MB)" : "The image is too large (max 10MB)",
+        type: "error",
+      });
+      return;
+    }
+
+    try {
+      const dataUrl = await resizeImageFile(file, 500);
+      setCenter((prev) => ({ ...prev, image: dataUrl }));
+    } catch (error) {
+      setToast({
+        text: ar ? "ما قدرنا نقرا الصورة" : "Could not read the image",
+        type: "error",
+      });
+    }
+  };
 
   const handleLocationChange = (index, field, value) => {
     setLocations(locations.map((l, i) => {
@@ -339,12 +416,38 @@ export default function CenterProfile() {
 
         <div className="form-group">
           <label className="card-label">{t("centerImage")}</label>
-          <ImagePicker
-            value={center.image}
-            onChange={(img) => setCenter({ ...center, image: img })}
-            maxSide={500}
-            round
-          />
+          <div
+            onDragOver={handleDragOver}
+            onDragEnter={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+            style={{
+              border: `2px dashed ${dragOver ? "#76a37b" : "#ccc"}`,
+              background: dragOver ? "rgba(118, 163, 123, 0.12)" : "transparent",
+              borderRadius: "10px",
+              padding: "12px",
+              transition: "all 0.15s ease",
+            }}
+          >
+            <ImagePicker
+              value={center.image}
+              onChange={(img) => setCenter((prev) => ({ ...prev, image: img }))}
+              maxSide={500}
+              round
+            />
+            <p
+              style={{
+                fontSize: "12px",
+                color: dragOver ? "#4f7a54" : "#777",
+                margin: "8px 0 0",
+                textAlign: "center",
+              }}
+            >
+              {dragOver
+                ? (isAr ? "أفلت الصورة هنا" : "Drop the image here")
+                : (isAr ? "أو اسحب صورة من جهازك وأفلتها هنا" : "Or drag an image from your device and drop it here")}
+            </p>
+          </div>
         </div>
 
         <div className="form-group">
