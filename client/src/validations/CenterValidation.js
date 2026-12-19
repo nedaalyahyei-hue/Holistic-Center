@@ -15,7 +15,8 @@ const CenterValidation = RegisterValidation.shape({
         .string()
         .trim()
         .required("CR Number is required")
-        .matches(/^[0-9]+$/, "CR Number must contain numbers only"),
+        .matches(/^[0-9]+$/, "CR Number must contain numbers only")
+        .length(7, "CR Number must be exactly 7 digits"),
 
     phone: yup
         .string()
