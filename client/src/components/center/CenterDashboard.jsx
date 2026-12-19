@@ -98,6 +98,8 @@ export default function CenterDashboard() {
   const [bookings, setBookings] = useState([]);
   const [feedbacks, setFeedbacks] = useState([]);
   const [doctors, setDoctors] = useState([]);
+  // Service branch: the treatments of this center (each one has its branch in "location")
+  const [treatments, setTreatments] = useState([]);
 
   const [filterDate, setFilterDate] = useState("");
   const [showAllBookings, setShowAllBookings] = useState(false);
@@ -127,6 +129,18 @@ export default function CenterDashboard() {
       }
     };
     loadDoctors();
+
+    // Service branch: load the treatments of the center
+    const loadTreatments = async () => {
+      try {
+        const res = await fetch(`http://localhost:3002/treatments/center/${user._id}`);
+        const result = await res.json();
+        if (result.message === "success") setTreatments(result.treatments || []);
+      } catch (error) {
+        console.log("Load Treatments Error:", error);
+      }
+    };
+    loadTreatments();
 
     const loadBookings = async () => {
       try {
@@ -167,6 +181,38 @@ export default function CenterDashboard() {
   const allServiceNames = [
     ...new Set(bookings.map((b) => b.treatmentName).filter(Boolean)),
   ].sort();
+
+  // ===== Service branch: the branch(es) of a service =====
+  // booking -> treatment -> branch (location). If the treatment is not found by id,
+  // the treatments with the same name are used.
+  const treatmentLocationById = new Map(
+    treatments.map((tr) => [String(tr._id), tr.location || ""])
+  );
+  const treatmentLocationsByName = new Map();
+  treatments.forEach((tr) => {
+    const key = nameKey(tr.name);
+    if (!treatmentLocationsByName.has(key)) treatmentLocationsByName.set(key, new Set());
+    if (tr.location) treatmentLocationsByName.get(key).add(tr.location);
+  });
+
+  const getServiceBranch = (serviceName, list) => {
+    const branchSet = new Set();
+
+    list
+      .filter((b) => b.treatmentName === serviceName)
+      .forEach((b) => {
+        const location = b.treatmentId ? treatmentLocationById.get(String(b.treatmentId)) : "";
+        if (location) branchSet.add(location);
+      });
+
+    if (branchSet.size === 0) {
+      (treatmentLocationsByName.get(nameKey(serviceName)) || new Set()).forEach((l) =>
+        branchSet.add(l)
+      );
+    }
+
+    return [...branchSet].join(", ");
+  };
 
   // ===== M21F1: bookings after the service filter (affects the chart and the list) =====
   const serviceBookings = bookings.filter(
@@ -211,6 +257,7 @@ export default function CenterDashboard() {
       });
       return {
         name,
+        branch: getServiceBranch(name, yearBookings),
         perMonth,
         total: perMonth.reduce((a, b) => a + b, 0),
         revenue: yearBookings
@@ -466,7 +513,6 @@ export default function CenterDashboard() {
                           }}
                         >
                           {review.treatmentName || "Treatment"}
-                          {review.branch && ` — ${review.branch}`}
                         </p>
                       </div>
 
@@ -936,6 +982,11 @@ export default function CenterDashboard() {
                         <tr key={row.name}>
                           <td style={{ ...tdStyle, textAlign: "start", fontWeight: "bold" }}>
                             {row.name}
+                            {row.branch && (
+                              <span style={{ fontWeight: "normal", color: "#68766D" }}>
+                                {" "}— {row.branch}
+                              </span>
+                            )}
                           </td>
                           {row.perMonth.map((n, i) => (
                             <td key={i} style={{ ...tdStyle, color: n === 0 ? "#bbb" : "#000" }}>
