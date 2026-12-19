@@ -38,6 +38,21 @@ export default function TreatmentBooking() {
     return `${String(hour % 12 || 12).padStart(2, "0")}:${minutes || "00"} ${period}`;
   };
 
+  // Get the selected time slot and its assigned doctor
+  const selectedSlotData = availableSlots.find(
+    (slot) => slot.start === selectedSlot
+  );
+
+  const selectedDoctor = selectedSlotData?.doctor;
+
+  const doctorName =
+    typeof selectedDoctor === "string"
+      ? selectedDoctor
+      : selectedDoctor?.name ||
+      selectedDoctor?.doctorName ||
+      selectedDoctor?.fullName ||
+      "";
+
   useEffect(() => {
     fetch(`http://localhost:3002/treatments/${treatmentId}`)
       .then((res) => res.json())
@@ -98,50 +113,51 @@ export default function TreatmentBooking() {
   }
 
   async function confirmBooking() {
-  if (checking || !selectedDay || !selectedSlot) return;
+    if (checking || !selectedDay || !selectedSlot) return;
 
-  setError("");
-  setChecking(true);
+    setError("");
+    setChecking(true);
 
-  try {
-    const centerId = treatment?.centerId?._id || treatment?.centerId;
+    try {
+      const centerId = treatment?.centerId?._id || treatment?.centerId;
 
-    if (!centerId) {
-      setError("missingCenter");
-      return;
-    }
+      if (!centerId) {
+        setError("missingCenter");
+        return;
+      }
 
-    const response = await fetch(
-      `http://localhost:3002/center/${centerId}`
-    );
+      const response = await fetch(
+        `http://localhost:3002/center/${centerId}`
+      );
 
-    const data = await response.json();
+      const data = await response.json();
 
-    if (!response.ok || data.message !== "success" || !data.center) {
+      if (!response.ok || data.message !== "success" || !data.center) {
+        setError("checkFailed");
+        return;
+      }
+
+      if (data.center.isBlocked === true) {
+        setError("centerBlocked");
+        return;
+      }
+
+      navigate("/customer/booking-confirmation", {
+        state: {
+          treatment,
+          treatmentId,
+          date: formatDate(),
+          slotStart: selectedSlot,
+          doctorName,
+        },
+      });
+
+    } catch (error) {
       setError("checkFailed");
-      return;
+    } finally {
+      setChecking(false);
     }
-
-    if (data.center.isBlocked === true) {
-      setError("centerBlocked");
-      return;
-    }
-
-    navigate("/customer/booking-confirmation", {
-      state: {
-        treatment,
-        treatmentId,
-        date: formatDate(),
-        slotStart: selectedSlot,
-      },
-    });
-
-  } catch (error) {
-    setError("checkFailed");
-  } finally {
-    setChecking(false);
   }
-}
 
   const calendarDays = [];
 
@@ -240,19 +256,19 @@ export default function TreatmentBooking() {
         </div>
 
         {error && (
-  <div className="booking-error-alert" role="alert">
-    <span className="booking-error-icon">⚠</span>
-    <span>{ts(t(error))}</span>
-  </div>
-)}
+          <div className="booking-error-alert" role="alert">
+            <span className="booking-error-icon">⚠</span>
+            <span>{ts(t(error))}</span>
+          </div>
+        )}
 
-<button
-  className="booking-btn"
-  onClick={confirmBooking}
-  disabled={!selectedDay || !selectedSlot || checking}
->
-  {t(checking ? "confirming" : "confirmBooking")}
-</button>
+        <button
+          className="booking-btn"
+          onClick={confirmBooking}
+          disabled={!selectedDay || !selectedSlot || checking}
+        >
+          {t(checking ? "confirming" : "confirmBooking")}
+        </button>
 
         <button className="booking-btn" onClick={() => navigate(-1)}>
           {t("back")}

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
-  FiCalendar, FiClock, FiMapPin, FiTag, FiActivity, FiCheckCircle, FiArrowLeft, FiAlertTriangle,
+  FiCalendar, FiClock, FiMapPin, FiTag, FiActivity, FiCheckCircle, FiArrowLeft, FiAlertTriangle, FiUser,
 } from "react-icons/fi";
 import CustomerLayout from "./CustomerLayout";
 import "./Customer.css";
@@ -15,7 +15,7 @@ export default function BookingConfirmation() {
   const location = useLocation();
   const { t, ts, isAr } = useLang();
 
-  const { treatment, treatmentId, date, slotStart } = location.state || {};
+  const { treatment, treatmentId, date, slotStart, doctorName } = location.state || {};
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -137,8 +137,9 @@ export default function BookingConfirmation() {
         return;
       }
 
+      // Keep the selected doctor with the booking details when moving to payment.
       navigate("/customer/payment", {
-        state: { treatment, treatmentId, date, slotStart },
+        state: { treatment, treatmentId, date, slotStart, doctorName },
       });
     } catch (err) {
       setError("checkFailed");
@@ -150,6 +151,11 @@ export default function BookingConfirmation() {
   const details = [
     { icon: <FiCalendar />, label: t("date"), value: date || t("notSelected") },
     { icon: <FiClock />, label: t("time"), value: formatTime(slotStart) },
+    {
+      icon: <FiUser />,
+      label: isAr ? "الطبيب" : "Doctor",
+      value: doctorName || t("notAvailable"),
+    },
     { icon: <FiMapPin />, label: t("location"), value: treatment?.location || t("notAvailable") },
     { icon: <FiTag />, label: t("duration"), value: t("minutes", { n: treatment?.duration || 0 }) },
   ];
