@@ -35,6 +35,13 @@ export default function Payment() {
     if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(expiryDate)) return setError("invalidExpiry");
     if (cvv.length !== 3) return setError("invalidCvv");
     if (!cardName.trim()) return setError("enterCardName");
+    if (
+  cardName.trim().length < 2 ||
+  cardName.trim().length > 100 ||
+  !/^\p{L}[\p{L}\p{M}]*(?:[ '\u2019-]\p{L}[\p{L}\p{M}]*)*$/u.test(cardName.trim())
+) {
+  return setError("invalidCardName");
+}
 
     const user = JSON.parse(localStorage.getItem("user") || "null");
 
