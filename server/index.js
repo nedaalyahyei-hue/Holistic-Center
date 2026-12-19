@@ -2711,8 +2711,43 @@ app.get("/feedback/center/:centerId", async (req, res) => {
       return res.status(400).json({ message: "Invalid center ID" });
     }
 
+    // Center dashboard: no branch is sent, and centerId is the id of the center's login account.
+    // It returns all the reviews of that center, each one with the name of its branch.
+    // (customer pages always send a branch, so they never reach this block)
     if (!branchName) {
-      return res.status(400).json({ message: "Branch is required" });
+      const allFeedbacks = await FeedbackModel.find({ centerId }).sort({ createdAt: -1 });
+
+      // the branch of every review: review -> booking -> treatment -> location
+      const bookingIds = allFeedbacks.map((f) => f.bookingId).filter(Boolean);
+      const reviewBookings = await BookingModel.find({
+        _id: { $in: bookingIds },
+      }).select("treatmentId");
+
+      const treatmentByBooking = new Map(
+        reviewBookings.map((b) => [String(b._id), b.treatmentId ? String(b.treatmentId) : ""])
+      );
+
+      // all treatments of this center: by id, and by name (used when the booking is gone)
+      const centerTreatments = await TreatmentModel.find({ centerId }).select("name location");
+      const locationById = new Map(
+        centerTreatments.map((t) => [String(t._id), t.location || ""])
+      );
+      const locationByName = new Map(
+        centerTreatments.map((t) => [textKey(t.name), t.location || ""])
+      );
+
+      return res.json({
+        message: "success",
+        feedbacks: allFeedbacks.map((f) => {
+          const treatmentId = treatmentByBooking.get(String(f.bookingId));
+          const branch =
+            (treatmentId && locationById.get(treatmentId)) ||
+            locationByName.get(textKey(f.treatmentName)) ||
+            "";
+
+          return { ...f.toObject(), branch };
+        }),
+      });
     }
 
     // Find the CENTER document
@@ -2773,7 +2808,7 @@ app.get("/feedback/center/:centerId", async (req, res) => {
     });
   }
 });
-
+    
 
 
 

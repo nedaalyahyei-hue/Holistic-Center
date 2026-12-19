@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { FaBars, FaMoon, FaSun, FaUserMd } from "react-icons/fa";
+import { FaBars, FaMoon, FaSun, FaUserMd, FaHome } from "react-icons/fa";
 import {
   MdLanguage, MdAccountCircle, MdPerson, MdDashboard, MdMedicalServices,
   MdEventAvailable, MdHistory, MdAddCircle, MdEdit, MdExpandMore, MdAssessment
@@ -265,6 +265,14 @@ export default function CenterShell({ active, children }) {
           </div>
 
           <div className="topbar-right">
+            <button
+              className="icon-btn"
+              onClick={() => navigate("/home")}
+              title={isAr ? "الصفحة الرئيسية" : "Home"}
+              aria-label={isAr ? "الصفحة الرئيسية" : "Home"}
+            >
+              <FaHome />
+            </button>
             <button className="icon-btn" onClick={() => setDarkMode(!darkMode)}>
               {darkMode ? <FaSun color="#f1c40f" /> : <FaMoon />}
             </button>
