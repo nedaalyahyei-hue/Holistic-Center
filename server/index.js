@@ -2064,36 +2064,9 @@ app.get("/bookings/center/:centerId", async (req, res) => {
       centerId: centerId,
     }).sort({ date: -1, createdAt: -1 });
 
-    // Get treatments linked to these bookings
-    const treatmentIds = bookings
-      .map((booking) => booking.treatmentId)
-      .filter(Boolean);
-
-    const treatments = await TreatmentModel.find({
-      _id: { $in: treatmentIds },
-    }).select("_id location");
-
-    const treatmentLocations = new Map(
-      treatments.map((treatment) => [
-        String(treatment._id),
-        treatment.location || "",
-      ])
-    );
-
-    // Add branch name to every booking
-    const bookingsWithBranch = bookings.map((booking) => {
-      const bookingData = booking.toObject();
-
-      return {
-        ...bookingData,
-        branch:
-          treatmentLocations.get(String(booking.treatmentId)) || "",
-      };
-    });
-
     res.json({
       message: "success",
-      bookings: bookingsWithBranch,
+      bookings,
     });
   } catch (error) {
     console.error("Get Center Bookings Error:", error);
