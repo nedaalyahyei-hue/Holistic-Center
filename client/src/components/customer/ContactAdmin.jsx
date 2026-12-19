@@ -2,8 +2,10 @@ import React, { useState, useEffect } from "react";
 import CustomerLayout from "./CustomerLayout";
 import "./Customer.css";
 import { useLang } from "./customerLang";
+import { useNavigate } from "react-router-dom";
  
 export default function ContactAdmin() {
+  const navigate = useNavigate();
   const { t, ts } = useLang();
   const [message, setMessage] = useState("");
   const [messages, setMessages] = useState([]);
@@ -11,7 +13,10 @@ export default function ContactAdmin() {
   useEffect(() => {
     const user = JSON.parse(localStorage.getItem("user") || "null");
  
-    if (!user?._id) return;
+    if (!user?._id) {
+  navigate("/login", { replace: true });
+  return;
+}
  
     fetch("http://localhost:3002/messages")
       .then((res) => res.json())
@@ -36,7 +41,7 @@ export default function ContactAdmin() {
         }
       })
       .catch((error) => console.error(error));
-  }, []);
+  }, [navigate]);
  
   const handleSend = async () => {
     if (!message.trim()) return;
@@ -44,9 +49,9 @@ export default function ContactAdmin() {
     const user = JSON.parse(localStorage.getItem("user") || "null");
  
     if (!user?._id) {
-      alert(t("loginFirst"));
-      return;
-    }
+  navigate("/login", { replace: true });
+  return;
+}
  
     try {
       const response = await fetch("http://localhost:3002/messages", {
