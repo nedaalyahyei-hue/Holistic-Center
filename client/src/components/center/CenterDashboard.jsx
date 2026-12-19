@@ -466,6 +466,7 @@ export default function CenterDashboard() {
                           }}
                         >
                           {review.treatmentName || "Treatment"}
+                          {review.branch && ` — ${review.branch}`}
                         </p>
                       </div>
 
