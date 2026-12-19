@@ -3488,25 +3488,48 @@ async function readKnowledgePDF() {
 
 async function loadKnowledge() {
   const text = (await readKnowledgePDF())
-  .replace(/HCS\s*•\s*Review draft\s*\|\s*\d+/gi, "")
-  .replace(/--\s*\d+\s*of\s*\d+\s*--/gi, "")
-  .replace(/^\s*0[1-8]\s*•.*$/gm, "");
+    .replace(/HCS\s*•\s*Review draft\s*\|\s*\d+/gi, "")
+    .replace(/--\s*\d+\s*of\s*\d+\s*--/gi, "")
+    .replace(/^\s*0[1-8]\s*•.*$/gm, "")
+    .replace(/={5,}/g, "")
+    .split("END OF KNOWLEDGE BASE")[0];
 
   const entries = text.split(/FAQ\s+\d+/).slice(1);
 
   return entries.map((entry) => {
-    const lines = entry
-      .split("\n")
-      .map((line) => line.trim())
-      .filter(Boolean);
+    const questionAr = entry.match(
+      /Q\s*\(AR\):\s*([\s\S]*?)(?=Q\s*\(EN\):)/
+    )?.[1]?.trim() || "";
+
+    const questionEn = entry.match(
+      /Q\s*\(EN\):\s*([\s\S]*?)(?=Alternative phrasings|Recognize these phrases|A\s*\(AR\):)/i
+    )?.[1]?.trim() || "";
+
+    const alternatives = entry.match(
+      /(?:Alternative phrasings|Recognize these phrases)([\s\S]*?)(?=A\s*\(AR\):)/i
+    )?.[1]?.trim() || "";
+
+    const answerAr = entry.match(
+      /A\s*\(AR\):\s*([\s\S]*?)(?=A\s*\(EN\):)/
+    )?.[1]?.trim() || "";
+
+    const answerEn = entry.match(
+      /A\s*\(EN\):\s*([\s\S]*)/
+    )?.[1]?.trim() || "";
 
     return {
-      questionAr: lines[0],
-      answerAr: lines[1],
-      questionEn: lines[2],
-      answerEn: lines.slice(3).join(" ")
+      questionAr,
+      questionEn,
+      alternatives,
+      answerAr,
+      answerEn
     };
-  });
+  }).filter(item =>
+    item.questionAr &&
+    item.questionEn &&
+    item.answerAr &&
+    item.answerEn
+  );
 }
 
 function normalizeText(text) {
@@ -3547,17 +3570,32 @@ app.post("/chatbot", async (req, res) => {
     let bestMatch = null;
     let bestScore = 0;
 
-    for (const item of knowledge) {
-      const score = calculateSimilarity(
-        isArabic ? item.questionAr : item.questionEn,
-        question
-      );
+   for (const item of knowledge) {
+  const alternatives = item.alternatives
+    .split(/[\n|]/)
+    .map(phrase =>
+      phrase.replace(/^\s*-\s*/, "")
+        .replace(/^(AR|EN):\s*/i, "")
+        .trim()
+    )
+    .filter(Boolean);
 
-      if (score > bestScore) {
-        bestScore = score;
-        bestMatch = item;
-      }
-    }
+  const phrases = [
+    isArabic ? item.questionAr : item.questionEn,
+    ...alternatives
+  ];
+
+  const score = Math.max(
+    ...phrases.map(phrase =>
+      calculateSimilarity(phrase, question)
+    )
+  );
+
+  if (score > bestScore) {
+    bestScore = score;
+    bestMatch = item;
+  }
+}
 
     let reply;
 
